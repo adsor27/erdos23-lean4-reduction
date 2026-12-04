@@ -1,0 +1,16 @@
+name = "erdos23_reduction"
+version = "0.1.0"
+defaultTargets = ["Erdos23", "OMAReductions"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.33.1"
+
+[[lean_lib]]
+name = "Erdos23"
+globs = ["Erdos23.+"]
+
+[[lean_lib]]
+name = "OMAReductions"
+globs = ["OMAReductions.+"]
