@@ -1,0 +1,468 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{microtype}
+\PassOptionsToPackage{hyphens}{url}
+\usepackage{hyperref}
+
+\makeatletter
+\g@addto@macro{\UrlBreaks}{\do\.\do\_\do\/\do\-}
+\setlength{\LTcapwidth}{\dimexpr\textwidth-2\captionindent\relax}
+\def\LT@makecaption#1#2#3{%
+  \LT@mcol\LT@cols c{\hbox to\z@{\hss\parbox[t]\LTcapwidth{%
+    \normalfont\normalsize
+    \sbox\@tempboxa{#1{{\@captionheadfont #2}.\@captionfont\upshape\enspace}#3}%
+    \ifdim\wd\@tempboxa>\hsize
+      #1{{\@captionheadfont #2}.\@captionfont\upshape\enspace}#3%
+    \else
+      \hbox to\hsize{\hfil\box\@tempboxa\hfil}%
+    \fi
+    \endgraf\vskip\belowcaptionskip}\hss}}}
+\makeatother
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!45!black,
+  citecolor=blue!45!black,
+  urlcolor=blue!45!black,
+  pdftitle={A Kernel-Verified Lean 4 Reduction and Balanced 3-Color Cut Framework for Erdos Problem \#23},
+  pdfauthor={Adrian Sorbalo}
+}
+
+\setcounter{secnumdepth}{0}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\newtheorem{remark}{Remark}
+
+\newcommand{\lean}[1]{\nolinkurl{#1}}
+\newcommand{\mlean}[1]{\text{\ttfamily\detokenize{#1}}}
+\newcommand{\filepath}[1]{\nolinkurl{#1}}
+
+\title[Lean 4 Reduction for Erd\H{o}s Problem \#23]{A Kernel-Verified Lean 4 Reduction and Balanced 3-Color Cut Framework for Erd\H{o}s Problem \#23}
+\author{Adrian Sorbalo}
+\date{}
+\subjclass[2020]{05C35, 68V20}
+\keywords{Erd\H{o}s Problem \#23, triangle-free graphs, max-cut, Lean 4, formal verification}
+
+\setlength{\emergencystretch}{2em}
+
+\begin{document}
+
+\begin{abstract}
+\setlength{\emergencystretch}{3em}
+Erd\H{o}s Problem \#23 conjectures that every triangle-free graph $G$ on $N = 5n$ vertices can be made bipartite by deleting at most $n^2 = N^2/25$ edges. While the overall conjecture remains open, we present a self-contained Lean~4.33.1 formalization with zero extra trusted computing base (\texttt{TCB-0}), anchored at \lean{Erdos23.Interface} in \filepath{Erdos23/Interface.lean}. Across ten compiled Lean modules totaling $11{,}025$ lines, we establish and compose: (1) the complete end-to-end reduction (\lean{erdos23_of_four_leaves}) tying the canonical \textsf{Formal Conjectures} statement \lean{Erdos23.Statements.general} to four explicit density and structural leaves \lean{Leaf1}--\lean{Leaf4} covering $2.215n^2 < e < 5n^2$; (2) the unconditional independent-set cut bound \lean{indep_cut_295} ($\alpha(G) \ge 2.95n$) together with five-cut exact-cover homomorphism theorems for the Clebsch ($Cl_{16}$), Petersen, Gr\"otzsch, and Wagner ($M_8$) graphs on $[3.1075n^2, 3.99625n^2]$; (3) the conditional two-pair disjoint bipartite block-cover exclusion \lean{density_of_block_cover} ($e \ge 4n^2+4$), the 14-vertex \texttt{r4} template exclusion \lean{density_of_r4_template}, and their direct contradictions inside Leaf~3 (\lean{leaf3_no_block_cover}, \lean{leaf3_no_r4_template}); and (4) the balanced three-colorable Leaf-3 framework (\lean{erdos23_of_four_leaves_and_balanced_residual} and \lean{erdos23_of_four_leaves_sharpened}), isolating all open balanced three-colorable counterexamples inside a formal 13-conjunct predicate \lean{BalancedLeaf3OpenResidual}. All 18 exported headline theorems and both internal \lean{HalfCut} closures verify via \texttt{\#print axioms} strictly against the standard Lean kernel axioms \texttt{[propext, Classical.choice, Quot.sound]} with zero \texttt{sorry}, zero \texttt{native\_decide}, and zero custom axioms. Every Python, C, and JSON exploratory artifact is segregated into \filepath{diagnostics/} as a non-certifying tool not relied upon by any formal theorem.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+In 1975, Erd\H{o}s~\cite{erdos1975} asked whether every triangle-free graph on $N$ vertices can be made bipartite by removing at most $N^2/25$ edges, with extremal equality attained by balanced blow-ups of the five-cycle $C_5$. We present a self-contained Lean~4.33.1 formalization anchored at \lean{Erdos23.Interface} that composes the complete four-leaf reduction of the $5n$-vertex conjecture, eliminates several structural subcases inside the intermediate band~\lean{Leaf3}, and isolates all remaining balanced $3$-colorable candidates within a formal $13$-conjunct residual predicate, with every theorem verified strictly against Lean's standard axioms. The complete Lean~4 repository is publicly available at \url{https://github.com/adsor27/erdos23-lean4-reduction}.
+
+\subsection{Problem Statement}\label{subsec:problem}
+
+When $N = 5n$, the target edge-deletion bound $\beta(G) := \min \{|E(G) \setminus E(H)| : H \le G,\; H \text{ bipartite}\} \le n^2$ takes exact integer form without rounding floors. In the \textsf{Formal Conjectures} benchmark~\cite{formalconjectures2026}, imported verbatim in \filepath{Erdos23/Statements.lean}, the general $5n$-vertex conjecture is formulated as:
+\begin{definition}[Canonical target \lean{Erdos23.Statements.general}]\label{def:general}
+For every $n \in \mathbb{N}$, every finite vertex type $V$ of cardinality $|V| = 5n$, and every simple triangle-free graph $G$ on $V$ (\texttt{G.CliqueFree 3}), there exists a bipartite subgraph $H \le G$ such that
+\[
+|E(G) \setminus E(H)| \le n^2.
+\]
+Equivalently, since every bipartite cut $(S, V \setminus S)$ deletes precisely its monochromatic edges and every subgraph $H \le G$ with proper $2$-coloring yields such a cut (\lean{cut_graph} and \lean{isBipartite_to_leaf3_cut}), there exists $S \subseteq V$ whose monochromatic edge set $\{e \in E(G) : \forall x, y \in e,\; (x \in S \leftrightarrow y \in S)\}$ has cardinality at most $n^2$.
+\end{definition}
+
+The balanced $5$-cycle blow-up \lean{Erdos23.Statements.blowupC5} $C_5[n]$ on $\mathbb{Z}_5 \times \mathrm{Fin}\,n$ has $5n^2$ edges and requires deleting at least $n^2$ edges to become bipartite (\lean{Erdos23.Statements.blowupC5Tight}). Small base cases at $n=1$ ($|V|=5$, \lean{Erdos23.Statements.orderFive}) and $n=5$ ($|V|=25$, \lean{orderTwentyFive}, \lean{orderTwentyFiveTight}) are also declared in \filepath{Erdos23/Statements.lean}.
+
+\subsection{Density and Blow-Up Transfer Conventions}\label{subsec:conventions}
+
+Because the literature expresses edge-density thresholds under multiple normalizations, Table~\ref{tab:conventions} fixes our exact algebraic dictionary between the integer edge count $e = |E(G)|$ on $N = 5n$ vertices, the normalized quadratic coefficient $c = e/n^2$, the normalized squared-order ratio $d = e/N^2 = c/25$, and the standard graph edge density $\rho = 2e/N^2 = 2c/25 = 0.08\,c$. Under balanced $t$-blow-ups $G \mapsto G[t]$ replacing each vertex by $t$ pairwise non-adjacent twins, vertex count scales as $N \mapsto tN$ and edge count as $e \mapsto t^2 e$, leaving $c = e/n^2$, $d = e/N^2$, and $\rho = 2e/N^2$ invariant. Furthermore, as used by Ferudun~\cite{ferudun2026} via blow-up integrality, the max-cut deletion number satisfies
+\begin{equation}\label{eq:blowup-transfer}
+\beta(G[t]) = t^2\,\beta(G),
+\end{equation}
+because an optimal bipartition of $G[t]$ can be chosen uniform on every twin class and conversely any bipartition of $G[t]$ yields a weighted fractional cut whose extremal rounding averages back to $G$.
+
+\begin{table}[htbp]
+\centering
+\caption{Exact density conversions on $N = 5n$ vertices ($e = |E(G)| = c\,n^2$, $d = e/N^2$, $\rho = 2e/N^2$).}
+\label{tab:conventions}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}llll>{\raggedright\arraybackslash}p{4.7cm}@{}}
+\toprule
+Threshold & $c = e/n^2$ & $d = e/N^2$ & $\rho = 2e/N^2$ & Role in Reduction / Literature \\
+\midrule
+$2n^2$ & $2.0$ & $0.08$ & $0.16$ & Elementary half-cut threshold (\lean{R2}) \\
+$\frac{271}{125}n^2$ & $2.168$ & $0.08672$ & $0.17344$ & Blakley--Roy $P_3$ lower bound (\lean{R2_H1_R1_H1_R1}) \\
+$\frac{443}{200}n^2$ & $2.215$ & $0.08860$ & $0.17720$ & Weighted Mantel/5-AM-GM Leaf-1 floor (\lean{..._H1_R1_H1_R1}) \\
+$\frac{5}{2}n^2$ & $2.5$ & $0.10$ & $0.20$ & Boundary between \lean{Leaf1} and \lean{Leaf2} \\
+$3n^2$ ($3n^2+2$) & $3.0$ ($+2$) & $0.12$ & $0.24$ & $3$-colorable cut closure; \lean{Leaf3} floor \\
+$\frac{1243}{400}n^2$ & $3.1075$ & $0.12430$ & $0.24860$ & BCL~\cite{bcl2021} low-density tail / gap left endpoint \\
+$\frac{3197}{800}n^2$ & $3.99625$ & $0.15985$ & $0.31970$ & BCL~\cite{bcl2021} high-density tail / gap right endpoint \\
+$4n^2$ & $4.0$ & $0.16$ & $0.32$ & Boundary between \lean{Leaf3} and \lean{Leaf4} \\
+$5n^2$ & $5.0$ & $0.20$ & $0.40$ & EFPS~\cite{efps1988} neighborhood-cut dense threshold (\lean{R2}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Provenance and Contributions}\label{sec:provenance}
+
+The formalization is organized as a self-contained repository anchored at the single top-level entry point \filepath{Erdos23/Interface.lean}, which imports all underlying Lean modules, resolves namespace collisions, and composes the full four-leaf reduction (including the upper-middle branch \lean{..._H2_R1}) alongside the Leaf-3 structural exclusions and balanced $3$-colorable residual framework. Table~\ref{tab:provenance} documents exact file-by-file provenance across all ten Lean modules and the segregated \filepath{diagnostics/} directory.
+
+\begin{table}[htbp]
+\centering
+\caption{Exact provenance of all repository components.}
+\label{tab:provenance}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{2.1cm}r>{\raggedright\arraybackslash}p{4.6cm}@{}}
+\toprule
+File / Directory & Provenance & Lines & Role \\
+\midrule
+\filepath{Erdos23/Statements.lean} & Upstream (FC~\cite{formalconjectures2026}, Apache-2.0) & 72 & Canonical definitions \lean{general}, \lean{orderFive}, \lean{orderTwentyFive}, \lean{blowupC5}, \lean{blowupC5Tight} (commit \texttt{9097e2f9}). \\
+\filepath{OMAReductions/R_Erdos23_erdos_23_R2.lean} & Upstream adapted (OMA~\cite{openmathagents2026}, Apache-2.0) & 238 & Dense bound ($e \ge 5n^2$), maximal reduction, split at $2n^2$; wired directly to \lean{Erdos23.Statements.general}. \\
+\filepath{OMAReductions/R_Erdos23_erdos_23_R2_H1_R1.lean} & New (MIT) & 132 & Two-neighborhood bipartite extension cut identity (\lean{extend_cut}). \\
+\filepath{OMAReductions/R_Erdos23_erdos_23_R2_H1_R1_H1_R1.lean} & New (MIT) & 981 & Blakley--Roy $P_3$ lower bound ($2.168n^2$), $\alpha < 3n$, $\{C_3,C_5\}$-free \& $C_5$-hom elimination, greedy bipartite extension, $3$-col cut to $3n^2+2$. \\
+\filepath{OMAReductions/R_Erdos23_erdos_23_R2_H1_R1_H1_R1_H1_R1.lean} & New (MIT) & 906 & Weighted edge selection + 5-term AM-GM raising Leaf-1 floor to $2.215n^2$, $n \ge 2$, split at $5n^2/2$ into \lean{Leaf1}, \lean{Leaf2}. \\
+\filepath{OMAReductions/R_Erdos23_erdos_23_R2_H1_R1_H1_R1_H2_R1.lean} & New (MIT) & 875 & Chen--Jin--Koh ($\delta > 3N/8$), diameter $\le 2$, disjoint bipartite block cap, split at $4n^2$ into \lean{Leaf3}, \lean{Leaf4}. \\
+\filepath{Erdos23/erdos23-3col-balanced-master.lean} & New (MIT) & 6{,}278 & Balanced $3$-color Leaf-3 framework and 13-conjunct \lean{BalancedLeaf3OpenResidual}. \\
+\filepath{Erdos23/erdos23-leaf3-subcase.lean} & New (MIT) & 853 & Unconditional \lean{indep_cut_295} plus Clebsch, Petersen, Gr\"otzsch, Wagner $5$-cut theorems. \\
+\filepath{Erdos23/erdos23-edge-block-cover.lean} & New (MIT) & 125 & Conditional $4n^2+4$ density theorem for 2-pair block covers and 14-vertex \texttt{r4} template. \\
+\filepath{Erdos23/Interface.lean} & New (MIT) & 565 & Single \texttt{TCB-0} entry point, internal \lean{HalfCut} closures, end-to-end compositions, re-exports, and 20 \texttt{\#print axioms} audits. \\
+\filepath{diagnostics/} & New (MIT; non-certifying) & --- & Pure exploratory Python, C, and JSON scripts; strictly excluded from all Lean imports. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Note that in upstream \textsf{open-math-agents}~\cite{openmathagents2026}, the elementary half-cut bound $\beta(G) \le |E(G)|/2$ was stored separately in a downstream proof module. In \filepath{Erdos23/Interface.lean}, the \lean{Erdos23.Interface.HalfCut} namespace proves \lean{sol_r2} and \lean{sol_r2_h1_r1} directly by double counting monochromatic cuts over all $2^{|V|}$ bipartitions (\lean{e23_maxcut}), making \filepath{erdos23-lean4-reduction} 100\% self-contained.
+
+\section{The Four-Leaf Reduction}\label{sec:four-leaf}
+
+\subsection{Reduction Tree Stages}\label{subsec:tree-stages}
+
+Starting from \lean{Erdos23.Statements.general}, five reduction modules eliminate all exterior density regimes and degenerate colorings:
+\begin{enumerate}
+\item \textbf{Root reduction \lean{R2} (\filepath{OMAReductions/R_Erdos23_erdos_23_R2.lean}):}
+\begin{itemize}
+  \item \emph{Sparse range $e \le 2n^2$:} Closed by \lean{HalfCut.sol_r2}, giving $|E(G) \setminus E(H)| \le \lfloor e/2 \rfloor \le n^2$.
+  \item \emph{Dense range $e \ge 5n^2$:} Closed by the Erd\H{o}s--Faudree--Pach--Spencer~\cite{efps1988} neighborhood-cut lemma (\lean{dense}). Double counting sums of squared degrees gives a vertex $v$ minimizing the count $f(v)$ of edges with neither endpoint in $N(v)$ satisfying $N^2 f(v) + 4e^2 \le N^2 e$; taking $S = N(v)$ (independent because $G$ is $K_3$-free) forces $(5n)^2 f(v) \le (5n)^2 n^2$ whenever $e \ge 5n^2$, hence $f(v) \le n^2$.
+  \item \emph{Maximal $K_3$-free reduction:} Applying \lean{Finite.exists_le_maximal} upgrades $G$ to a maximal triangle-free supergraph $K$ with $2n^2 \le |E(K)| < 5n^2$.
+\end{itemize}
+\item \textbf{Two-neighborhood extension \lean{R2_H1_R1} (\filepath{..._R2_H1_R1.lean}):}
+For any two vertices $u, v$, the sets $N(u)$ and $N(v)$ are independent by $K_3$-freeness, so $T = N(u) \cup N(v)$ induces a bipartite subgraph. Extending an optimal half-cut on $G[V \setminus T]$ (via \lean{HalfCut.sol_r2_h1_r1}) across both orientations $(N(u), T \setminus N(u))$ yields \lean{extend_cut}:
+\[
+2\,\mathrm{same}(S) + |E_G[T]| \le e,
+\]
+enforcing the two-neighborhood barrier $2n^2 + 1 + |E_G[N(u)\cup N(v)]| < e$.
+\item \textbf{Structural and $2.168n^2$ barrier \lean{R2_H1_R1_H1_R1} (\filepath{..._R2_H1_R1_H1_R1.lean}):}
+\begin{itemize}
+  \item \emph{Adjacent-pair degree sum and Blakley--Roy:} Combining \lean{union_neighbor_cut_eq} with non-existence of an $\le n^2$ cut from $N(u)\cup N(v)$ along edges $uv \in E(G)$ yields
+  \[
+  5n^2 + 5 + \sum_{a \in N(u)} \deg(a) + \sum_{b \in N(v)} \deg(b) \le 3e.
+  \]
+  Summing over all oriented edges and applying our formalized three-edge walk inequality \lean{blakley_roy_three}, namely $\sum_{u \sim a} \deg(u)\deg(a) \ge 4e^3/N^2$, proves \lean{lower_density_bound}: $271n^2 < 125e$ ($e > 2.168n^2$).
+  \item \emph{Subset Mantel and neighborhood degree barriers:} Formalizing Mantel's theorem on subsets (\lean{mantel_subset}) forces $\alpha(G) < 3n$ (\lean{indep_cut}), while single-neighborhood cuts force $n^2 + \sum_{u \in N(v)} \deg(u) < e$ (\lean{neighbor_cut}).
+  \item \emph{Greedy single bipartite extension:} Vertex-by-vertex greedy insertion into the optimal half-cut (\lean{extend_bipartite}) forces $2n^2 + 1 + |E_G[W]| < e$ for every induced bipartite vertex subset $W \subseteq V$.
+  \item \emph{Cycle structure and $3$-coloring split:} In a $\{C_3,C_5\}$-free graph (\lean{no_c5_cut}), choosing a vertex $v$ maximizing $p(v) := \sum_{u \in N(v)} \deg(u)$ guarantees $4e^2 \le (5n)^2 p(v)$; furthermore, the $1$- and $2$-neighborhood $W := \{x \in V : x \sim v \lor \exists u,\; v \sim u \sim x\}$ is induced bipartite under the partition $b(x) := \mathbf{1}[v \sim x]$ (any edge inside $N_2(v)$ closes a $5$-cycle through $v$) and spans at least $p(v)$ edges. Extending $b$ via \lean{extend_bipartite} gives $2(n^2+1) + p(v) \le e$, contradicting the positive identity
+  \[
+  16\bigl(50n^4 + 50n^2 + 4e^2 - 25n^2 e\bigr) = (8e - 25n^2)^2 + 175n^4 + 800n^2 > 0.
+  \]
+  Next, $C_5$-homomorphic graphs are eliminated by \lean{pentagon_cut} via five canonical $C_5$-vertex cuts. Finally, splitting at $e \le 3n^2 + 2$ rules out $3$-colorable graphs in the lower band via \lean{three_class_cut}, which averages over the three single-color-class cuts to obtain monochromatic edge count $\le \lfloor e/3 \rfloor \le n^2$.
+\end{itemize}
+\item \textbf{Lower-middle branch \lean{H1_R1} (\filepath{..._H1_R1_H1_R1.lean}):}
+\begin{itemize}
+  \item For $n = 1$ ($|V|=5$), $K_3$-freeness plus a $C_5$ forces an explicit $C_5$-homomorphism, contradicting \lean{hmap}; hence $n \ge 2$ (\lean{two_le_n_of_c5_not_hom}).
+  \item Extending \lean{extend_bipartite} to two \emph{disjoint} induced bipartite blocks $W_1, W_2$ via \lean{extend_disjoint_bipartite} yields
+  \[
+  2\,\mathrm{same}(S) + |E_G[W_1]| + |E_G[W_2]| \le e,
+  \]
+  enforcing $2n^2 + 1 + |E_G[W_1]| + |E_G[W_2]| < e$.
+  \item Pairing a weighted edge selection inside $V \setminus (N(u)\cup N(v))$ with Mantel's inequality and a 5-term AM-GM/Bernstein linearization (\lean{lower_density_2215}) raises the unconditional lower density bound to $443n^2 < 200e$ ($e > 2.215n^2$), before splitting at $2e \le 5n^2$ into \lean{Leaf1} and \lean{Leaf2}.
+\end{itemize}
+\item \textbf{Upper-middle branch \lean{H2_R1} (\filepath{..._H1_R1_H2_R1.lean}):}
+\begin{itemize}
+  \item Formalizes \lean{chen_jin_koh_c5_hom}: in any triangle-free graph containing a $C_5$, if $\delta(G) > \frac{3}{8}|V|$ then $G$ admits a graph homomorphism to $C_5$~\cite{cjk1997,haggkvist1982}. Since $C_5$-homomorphic graphs are already eliminated, every surviving graph has a low-degree vertex $\exists v \in V,\; 8\deg(v) \le 15n$.
+  \item Maximality implies diameter at most $2$ (\lean{maximal_common_neighbor}), and \lean{extend_disjoint_bipartite} imposes the two-block packing cap. Splitting at $4n^2$ yields \lean{Leaf3} and \lean{Leaf4}.
+\end{itemize}
+\end{enumerate}
+
+\subsection{Exact Definitions of Leaves 1--4 and End-to-End Composition}\label{subsec:leaves}
+
+All four leaves share the common structural core for a finite type $V$ with $|V| = 5n$ and a maximal triangle-free graph $G$ on $V$ admitting no $\le n^2$ same-side cut:
+\begin{itemize}
+  \item $\alpha(G) < 3n$ (every independent set $I$ has $|I| < 3n$);
+  \item diameter $\le 2$: for all $u \ne v$ with $uv \notin E(G)$, $\exists w \in V$ adjacent to both $u, v$;
+  \item vertex neighborhood barrier: $\forall v \in V,\; n^2 + \sum_{u \in N(v)} \deg(u) < e$;
+  \item adjacent-pair degree barrier: $\forall uv \in E(G),\; 5n^2 + 5 + \sum_{a \in N(u)} \deg(a) + \sum_{b \in N(v)} \deg(b) \le 3e$;
+  \item disjoint bipartite block cap (\lean{disjointBipartiteBound}): for all disjoint $W_1, W_2 \subseteq V$ inducing bipartite subgraphs (witnessed by proper $2$-colorings $b_1, b_2 : V \to \mathrm{Bool}$),
+  \begin{equation}\label{eq:hdisj}
+  2n^2 + 1 + |E_G[W_1]| + |E_G[W_2]| < e;
+  \end{equation}
+  \item $G$ contains a $5$-cycle $C_5$ and admits no graph homomorphism to $C_5$.
+\end{itemize}
+The four open leaves split by edge count and auxiliary constraints as follows:
+\begin{description}
+  \item[\lean{Leaf1} {\normalfont($n \ge 2$)}] $443n^2 < 200e \le 500n^2$ ($2.215n^2 < e \le 2.5n^2$) and $\chi(G) \ge 4$ ($\neg \exists c : V \to \mathrm{Fin}\,3$ proper).
+  \item[\lean{Leaf2} {\normalfont($n \ge 2$)}] $5n^2 < 2e \le 6n^2 + 4$ ($2.5n^2 < e \le 3n^2 + 2$) and $\chi(G) \ge 4$.
+  \item[\lean{Leaf3}] $3n^2 + 2 < e < 4n^2$ and $\exists v \in V,\; 8\deg(v) \le 15n$.
+  \item[\lean{Leaf4}] $4n^2 \le e < 5n^2$ and $\exists v \in V,\; 8\deg(v) \le 15n$.
+\end{description}
+
+\begin{theorem}[Complete Four-Leaf Composition]\label{thm:four-leaves}
+In \filepath{Erdos23/Interface.lean} (\lean{Erdos23.Interface.erdos23_of_four_leaves}), we prove internally from Lean's standard axioms alone:
+\[
+\mlean{Leaf1} \to \mlean{Leaf2} \to \mlean{Leaf3} \to \mlean{Leaf4} \to \mlean{Erdos23.Statements.general}.
+\]
+\end{theorem}
+
+\section{Structural Exclusions in Leaf 3}\label{sec:subcases}
+
+Inside \filepath{Erdos23/erdos23-leaf3-subcase.lean} and \filepath{Erdos23/erdos23-edge-block-cover.lean}, we formally eliminate structural subcases across the published Leaf-3 band $[3.1075n^2, 3.99625n^2]$ and under Leaf~3's disjoint bipartite block cap~\eqref{eq:hdisj}.
+
+\subsection{Independent Sets of Size at Least \texorpdfstring{$2.95n$}{2.95n} and Five-Cut Homomorphisms}
+
+\begin{theorem}[Unconditional $2.95n$ Independent-Set Cut]\label{thm:indep295}
+In \lean{Erdos23.Interface.indep_cut_295}, let $|V| = 5n$, let $G$ be triangle-free on $V$, and let $I \subseteq V$ be an independent set with $20|I| \ge 59n$ (i.e., $|I| \ge 2.95n$). Then there exists $S \subseteq V$ leaving at most $n^2$ monochromatic edges. On the density interval $[3.1075n^2, 3.99625n^2]$, the theorem \lean{Erdos23.Interface.erdos23_gap_of_indep_ge_295} packages this bound directly as $\beta(G) \le n^2$.
+\end{theorem}
+
+The proof analyzes $U = V \setminus I$ ($|U| \le 2.05n$): if $|E_G[U]| \le n^2$, $S = I$ succeeds immediately; otherwise double counting paths and applying \lean{mantel_subset} to $U$ yields a vertex $v \in U$ whose neighborhood split inside $U$, extended greedily across $I$, breaks the quadratic barrier $4(n^2 - e_U + P)^2 < |I|^2(|U|^2 - 4P)$ (\lean{indep_295_contra_int}).
+
+For homomorphism subcases, \lean{Leaf3Subcases.clebsch_five_cuts_cover} and \lean{wagner_five_cuts_cover} verify by kernel reduction that both the $16$-vertex Clebsch graph $Cl_{16}$ (XOR distances $\{1,2,4,8,15\}$ on $\mathrm{Fin}\,16$) and the $8$-vertex Wagner graph $M_8$ (shifts $\{1,7,4\}$ on $\mathrm{Fin}\,8$) admit five vertex subsets whose pullbacks partition the edge set: every edge is monochromatic in \emph{exactly one} of the five cuts, so whenever $e \le 5n^2$ at least one cut leaves $\le n^2$ monochromatic edges. Explicit kernel-checked embeddings of the Petersen graph $P_{10}$ (\lean{petersen_embeds_clebsch}) and Gr\"otzsch graph $G_{11}$ (\lean{grotzsch_embeds_clebsch}) into $Cl_{16}$ pull those five cuts back immediately. Exported as \lean{erdos23_gap_of_clebsch_hom}, \lean{erdos23_gap_of_petersen_hom}, \lean{erdos23_gap_of_grotzsch_hom}, and \lean{erdos23_gap_of_wagner_hom}, these settle $\beta(G) \le n^2$ on $[3.1075n^2, 3.99625n^2]$ (and indeed for any $e \le 5n^2$).
+
+\subsection{Block-Cover Density Forcing and \texttt{r4} Template Exclusion}
+
+\begin{theorem}[Conditional Block-Cover Forcing]\label{thm:block-cover}
+In \lean{Erdos23.Interface.density_of_block_cover}, suppose $c_1, c_2 : V \to \mathrm{Fin}\,5$ are partial $4$-labelings of $G$ in which label $4$ omits a vertex and $\{0,1\}$, $\{2,3\}$ form two bipartitioned blocks on labels $\{0,\dots,3\}$ (meaning every edge $xy$ satisfies $c_i(x) = 4 \lor c_i(x) \ne c_i(y)$, and every edge is kept inside one block pair of $c_1$ or $c_2$). If $G$ satisfies the Leaf-3 disjoint bipartite block hypothesis~\eqref{eq:hdisj}, then
+\[
+4n^2 + 4 \le |E(G)|.
+\]
+Consequently, under $e < 4n^2$, no such block cover can exist (\lean{Erdos23.Interface.leaf3_no_block_cover}). Applying this to the $14$-vertex \texttt{r4} template with explicit labelings \lean{firstLabels} and \lean{secondLabels} (\texttt{r4\_cover}) excludes every \texttt{r4}-homomorphic graph from Leaf~3 via \lean{Erdos23.Interface.density_of_r4_template} and \lean{Erdos23.Interface.leaf3_no_r4_template}.
+\end{theorem}
+
+\section{Balanced Three-Colorable Graphs in Leaf 3}\label{sec:balanced}
+
+In \filepath{Erdos23/erdos23-3col-balanced-master.lean}, we analyze Leaf-3 graphs admitting a \emph{balanced} (equal-class) proper $3$-coloring $\mathrm{col} : V \to \mathbb{F}_3$ with class sizes $|C_c| = m$ ($c \in \mathbb{F}_3$), where $C_c := \{v \in V : \mathrm{col}(v) = c\}$ and $3m = 5n$. For each $x \in V$, set
+\[
+d_1(x) := |C_{\mathrm{col}(x)+1} \cap N(x)|, \qquad d_2(x) := |C_{\mathrm{col}(x)+2} \cap N(x)|,
+\]
+and define the imbalanced vertex sets for color $c \in \mathbb{F}_3$,
+\[
+A^+(c) := \{a \in C_{c+1} : d_1(a) < d_2(a)\},\; B^+(c) := \{b \in C_{c+2} : d_2(b) < d_1(b)\},
+\]
+along with the quadratic and degree-weighted vertex-imbalance moments
+\[
+I := \sum_{x \in V} \bigl(d_1(x) - d_2(x)\bigr)^2, \qquad J := \sum_{x \in V} \bigl(d_1(x) + d_2(x)\bigr)\,\lvert d_1(x) - d_2(x)\rvert,
+\]
+normalized rational density $s := \frac{e}{3m^2} \in \mathbb{Q}$, and normalized imbalance $\iota := \frac{I}{m^3} \in \mathbb{Q}$. Given disjoint vertex sets $S_0, A', B'$ disjoint from $C_c$, greedy $C$-reassignment awards each $z \in C_c$ the gain
+\begin{multline*}
+\mlean{reassignGain}(G, S_0, A', B', z) \\
+:= \max\Bigl(\deg_{S_0}(z),\; \mathbf{1}[\deg_{A'}(z) = 0]\deg_{B'}(z),\; \mathbf{1}[\deg_{B'}(z) = 0]\deg_{A'}(z)\Bigr),
+\end{multline*}
+where $\deg_X(z) := |X \cap N(z)|$. For any $u, v \in C_c$, setting $P_0 := N(u) \setminus N(v)$, $P_1 := N(v) \setminus N(u)$, $P_2 := C_{c+1} \setminus (P_0 \cup P_1)$, and $P_3 := C_{c+2} \setminus (P_0 \cup P_1)$ defines the two complementary neighborhood-split cuts:
+\begin{align*}
+\mlean{sameColNonEdgeNS0}(u, v) &:= e_G(P_0, P_2) + e_G(P_1, P_3) \\
+  &\qquad {}+{} \sum_{z \in C_c} \min\bigl(\deg_{P_0 \cup P_2}(z),\, \deg_{P_1 \cup P_3}(z)\bigr), \\
+\mlean{sameColNonEdgeNS1}(u, v) &:= e_G(P_0, P_3) + e_G(P_1, P_2) \\
+  &\qquad {}+{} \sum_{z \in C_c} \min\bigl(\deg_{P_0 \cup P_3}(z),\, \deg_{P_1 \cup P_2}(z)\bigr).
+\end{align*}
+
+\begin{definition}[All 13 Conjuncts of \texttt{BalancedLeaf3OpenResidual}]\label{def:residual13}
+Matching \filepath{Erdos23/erdos23-3col-balanced-master.lean} (lines 5927--5981) term-for-term, $\mlean{BalancedLeaf3OpenResidual}\;G\,n\,m\,\mathrm{col}$ is the conjunction of the following 13 conditions:
+\begin{enumerate}
+  \item \textbf{(Positive imbalance \texttt{h1\_pos})} $I > 0$ (zero-imbalance graphs are closed unconditionally by \lean{erdos23_of_3col_balanced_zero_imbalance}).
+  \item \textbf{(Low-imbalance quadratic envelope failure \texttt{h2\_env})} The normalized point $(s, \iota)$ lies strictly above all three formalized second-moment certificates (\texttt{Cert1}--\texttt{Cert3}, proved in \lean{erdos23_of_3col_balanced_low_imbalance_envelope}), i.e., none of the following three inequalities holds:
+  \begin{align*}
+    \iota &\le \frac{-30000s^2 + 35703s - 8943}{125000} + \frac{6s}{25m^2}, \\
+    \iota &\le \frac{-7500s^2 + 11673s - 3333}{14375} + \frac{6s}{(23/2)m^2}, \\
+    \iota &\le \frac{-300s^2 + 921s - 339}{350} + \frac{6s}{7m^2}.
+  \end{align*}
+  \item \textbf{($L_1$ imbalance bound \texttt{h3\_l1})} $3n^2 + 3 \le e$ and $\sum_{x \in V} |d_1(x) - d_2(x)| \le 2(e - 3n^2 - 3)$ (\lean{three_choice_L1_bound}).
+  \item \textbf{(Per-class $3$-choice cuts fail \texttt{h3\_cuts})} For every $c \in \mathbb{F}_3$,
+  \[
+  n^2 < \mlean{threeChoiceCut}\,G\,\mathrm{col}\,c := \sum_{z \in C_c} \min\bigl(d_1(z), d_2(z)\bigr).
+  \]
+  \item \textbf{(Fixed-class cuts fail \texttt{hfixed})} $\forall c, a, b \in \mathbb{F}_3$ pairwise distinct and $\forall T \subseteq C_b$,
+  \begin{multline*}
+  n^2 < \mlean{fixedClassCutCost}\,G\,\mathrm{col}\,c\,a\,b\,T \\
+  := e_G(C_a, T) + \sum_{z \in C_c} \min\bigl(\deg_{C_a \cup T}(z),\, \deg_{C_b \setminus T}(z)\bigr).
+  \end{multline*}
+  \item \textbf{(Jensen-smoothed $\mathrm{OptHalfNS}$ fails \texttt{h5\_optJ})}
+  \[
+  I + J + 2\,\mlean{optHalfNS_phi_jensen}(G,\mathrm{col},m) \le 4m(e - 3n^2 - 3),
+  \]
+  where
+  \begin{align*}
+  &\mlean{optHalfNS_phi_jensen}(G,\mathrm{col},m) \\
+  &\quad := \sum_{c \in \mathbb{F}_3} \sum_{z \in C_c} \Bigl[
+    \max\Bigl(0,\, m(d_2(z)-d_1(z)) - 2\!\!\sum_{x \in B^+(c)\cap N(z)} \!\! d_1(x)\Bigr) \\
+    &\qquad\qquad {}+{} \max\Bigl(0,\, m(d_1(z)-d_2(z)) - 2\!\!\sum_{x \in A^+(c)\cap N(z)} \!\! d_2(x)\Bigr)
+  \Bigr].
+  \end{align*}
+  \item \textbf{(Exact $\mathrm{OptHalfNS}$ fails \texttt{h5\_opt})}
+  \[
+  I + J + 2\,\mlean{optHalfNS_phi}(G,\mathrm{col}) \le 4m(e - 3n^2 - 3),
+  \]
+  where
+  \begin{align*}
+  &\mlean{optHalfNS_phi}(G,\mathrm{col}) \\
+  &\quad := \sum_{c \in \mathbb{F}_3} \sum_{v \in C_c} \sum_{z \in C_c} \Bigl[
+    \max\bigl(0,\, d_2(z)-d_1(z) - 2\deg_{B^+(c) \cap N(v)}(z)\bigr) \\
+    &\qquad\qquad\quad {}+{} \max\bigl(0,\, d_1(z)-d_2(z) - 2\deg_{A^+(c) \cap N(v)}(z)\bigr)
+  \Bigr].
+  \end{align*}
+  \item \textbf{(Unconstrained $I+J$ block cap \texttt{h6\_ij})} $I + J + 12mn^2 + 12m \le 4me$ (\lean{balanced_leaf3_I_plus_J_bound}).
+  \item \textbf{(Vertex neighborhood-split average \texttt{h7\_ns})} With $L_v := (C_{c+1} \cup C_{c+2}) \cap N(v)$, $p_1(v) := e_G(C_{c+1}\setminus L_v, C_{c+2}\setminus L_v)$, $p_2(v) := \sum_{z \in C_c} \min\bigl(|L_v \cap N(z)|,\, |(C_{c+1}\cup C_{c+2})\cap N(z)| - |L_v \cap N(z)|\bigr)$, and $\mlean{nsVal}(G, C_{c+1}, C_{c+2}, C_c, v) := p_1(v) + p_2(v)$,
+  \[
+  3mn^2 < \sum_{c \in \mathbb{F}_3} \sum_{v \in C_c} \mlean{nsVal}(G, C_{c+1}, C_{c+2}, C_c, v).
+  \]
+  \item \textbf{(Same-color non-edge pair average \texttt{h8\_scpa})} For every $c \in \mathbb{F}_3$,
+  \[
+  m^2 n^2 < \sum_{u,v \in C_c} \min\bigl(\mlean{sameColNonEdgeNS0}(u,v),\, \mlean{sameColNonEdgeNS1}(u,v)\bigr).
+  \]
+  \item \textbf{(Same-color SD moment with greedy attachments \texttt{h9\_sd})} For every $c \in \mathbb{F}_3$,
+  \begin{align*}
+  &\sum_{\substack{(p_1,p_2) \in C_{c+1}\times C_{c+2}\\ p_1 \sim p_2}} \Bigl(\bigl(\deg_{C_c}(p_1)+\deg_{C_c}(p_2)\bigr)^2 \\[-4pt]
+  &\qquad\qquad\qquad\qquad {}+{} \bigl(m - \deg_{C_c}(p_1)-\deg_{C_c}(p_2)\bigr)^2\Bigr) \\
+  &\qquad {}+{} \sum_{u,v \in C_c} \sum_{z \in \mlean{sdRem}(u,v)\cap C_c} \mlean{sdGreedyGain}(u,v,c,z) \le m^2\bigl(e - (2n^2+2)\bigr),
+  \end{align*}
+  where $\mlean{sdRem}(u,v) = V \setminus (N(u)\triangle N(v))$ and \lean{sdGreedyGain} selects the maximum legal $4$-way greedy placement of $z \in \mlean{sdRem}(u,v) \cap C_c$ relative to $(P_0, P_1, \mlean{sdRem}\cap C_{c+1}, \mlean{sdRem}\cap C_{c+2})$.
+  \item \textbf{(Threshold block + greedy $C$-reassignment \texttt{h10\_thresh})} For every $c \in \mathbb{F}_3$ and $t \in \mathbb{N}$, setting $S_0 := \{a \in C_{c+1} : d_2(a) > t\} \cup \{b \in C_{c+2} : d_1(b) \ge m-t\}$, $A' := C_{c+1}\setminus S_0$, $B' := C_{c+2}\setminus S_0$,
+  \[
+  2n^2 + 1 + e_G(A', B') + \sum_{z \in C_c} \mlean{reassignGain}(G, S_0, A', B', z) < e.
+  \]
+  \item \textbf{(Single-neighborhood block and $C$-reassignment \texttt{h10\_opt})} For every $c \in \mathbb{F}_3$ and $u \in V$, setting $S_0 := (A^+(c) \cap N(u)) \cup (B^+(c) \cap N(u))$, $A' := C_{c+1}\setminus S_0$, $B' := C_{c+2}\setminus S_0$,
+  \[
+  2n^2 + 1 + e_G(A', B') + \sum_{z \in C_c} \mlean{reassignGain}(G, S_0, A', B', z) < e.
+  \]
+\end{enumerate}
+\end{definition}
+
+\begin{theorem}[Balanced Residual Composition]\label{thm:balanced-composed}
+In \filepath{Erdos23/Interface.lean}, the theorem \lean{balanced_3col_leaf3_counterexample_in_residual} shows that every counterexample to balanced $3$-colorable Leaf~3 satisfies \lean{BalancedLeaf3OpenResidual} (Definition~\ref{def:residual13}), while \lean{leaf3_of_non_balanced_and_no_residual} splits \lean{Leaf3} across balanced $3$-colorability. Together, they yield \lean{erdos23_of_four_leaves_and_balanced_residual} and \lean{erdos23_of_four_leaves_sharpened}, reducing \lean{Erdos23.Statements.general} to:
+\begin{itemize}
+  \item \lean{Leaf1} and \lean{Leaf2} ($2.215n^2 < e \le 3n^2+2$, $n \ge 2$, $\chi \ge 4$),
+  \item \lean{Leaf3NonBalanced3ColSharpened} (Leaf~3 outside balanced $3$-colorings, $\alpha < 2.95n$, and without Clebsch, Petersen, Gr\"otzsch, Wagner, \texttt{r4}, or block-cover structure),
+  \item \lean{BalancedLeaf3NoResidual}, asserting for balanced $3$-colorable Leaf-3 graphs that $\text{\normalfont\textlnot}\,\mlean{BalancedLeaf3OpenResidual}\;\allowbreak G\,n\,m\,\mathrm{col}$, and
+  \item \lean{Leaf4} ($4n^2 \le e < 5n^2$, $\delta \le \frac{15}{8}n$).
+\end{itemize}
+\end{theorem}
+
+\section{Related Work}\label{sec:literature}
+
+Erd\H{o}s Problem \#23~\cite{erdos1975} sits at the intersection of classical minimum-degree / walk-count theorems and semidefinite flag-algebra techniques.
+\begin{itemize}
+  \item \textbf{Erd\H{o}s, Faudree, Pach, and Spencer (1988)~\cite{efps1988}} resolved the dense regime $e \ge N^2/5 = 5n^2$ ($\rho \ge 0.40$) via neighborhood-cut averaging and proved the global $\beta(G) \le N^2/18$ bound; our \lean{R2} formalizes their exact $5n^2$ neighborhood-cut theorem in Lean~4.
+  \item \textbf{Andr\'asfai--Erd\H{o}s--S\'os (1974)~\cite{aes1974}, H\"aggkvist (1982)~\cite{haggkvist1982}, and Chen--Jin--Koh (1997)~\cite{cjk1997}:} While $\delta > 2N/5$ forces bipartiteness~\cite{aes1974}, H\"aggkvist~\cite{haggkvist1982} and Chen--Jin--Koh~\cite{cjk1997} studied minimum-degree thresholds forcing homomorphisms to $C_5$. Our \lean{H2_R1} formalizes a self-contained proof of \lean{chen_jin_koh_c5_hom} inside Lean~4 (\filepath{..._H2_R1.lean}), cutting out all $\delta > 3N/8$ graphs from \lean{Leaf3} and \lean{Leaf4}.
+  \item \textbf{Blakley and Roy (1965)~\cite{blakley1965}:} Their three-edge walk inequality $\sum_{u \sim v} d_u d_v \ge 4e^3/N^2$ drives our formalized lemma \lean{blakley_roy_three} and pushes the unconditional lower density boundary from $2n^2$ ($\rho = 0.16$) up to $2.168n^2$ ($\rho = 0.17344$) before our weighted AM-GM step reaches $2.215n^2$ ($\rho = 0.1772$).
+  \item \textbf{Razborov (2007)~\cite{razborov2007}, Grzesik (2012)~\cite{grzesik2012}, and Hatami--Hladk\'y--Kr\'al'--Norine--Razborov (2013)~\cite{hhknr2013}:} Razborov's flag-algebra calculus~\cite{razborov2007} enabled Grzesik~\cite{grzesik2012} and Hatami et al.~\cite{hhknr2013} to prove Erd\H{o}s's pentagon conjecture ($c(C_5,G) \le (N/5)^5$), characterizing $C_5$-blow-up extremality and supplying the semidefinite machinery behind modern asymptotic max-cut work.
+  \item \textbf{Balogh, Clemen, and Lidick\'y (2021)~\cite{bcl2021}:} Using flag algebras and stability, Balogh--Clemen--Lidick\'y~\cite{bcl2021} prove $\beta(G) \le N^2/23.5$ globally for triangle-free graphs and resolve the conjecture asymptotically in the tails $\rho \le 0.2486$ ($e \le 3.1075n^2$) and $\rho \ge 0.3197$ ($e \ge 3.99625n^2$). Under Table~\ref{tab:conventions}, their unresolved band $[0.2486, 0.3197]$ maps to $[3.1075n^2, 3.99625n^2]$, strictly inside \lean{Leaf3} ($3n^2+2 < e < 4n^2$, $\rho \in (0.24, 0.32)$). While \lean{Leaf3} does not yet formalize flag-algebra SDP certificates for the exterior tails, it narrows this band combinatorially via \lean{indep_cut_295}, Clebsch/Petersen/Gr\"otzsch/Wagner $5$-cuts, \lean{density_of_block_cover}, and the residual predicate \lean{BalancedLeaf3OpenResidual}.
+  \item \textbf{Ferudun (2026)~\cite{ferudun2026}:} Combining a $7$-root per-root-MaxCut envelope, an order-$10$ flag-algebra PSD certificate on the medium-density band, and blow-up integrality \eqref{eq:blowup-transfer} ($\beta(G[t]) = t^2\beta(G)$), Ferudun resolves Erd\H{o}s Problem \#23 completely for every $1 \le n \le 40$ ($N \in \{5, 10, \dots, 200\}$). Whereas Ferudun~\cite{ferudun2026} restricts to $n \le 40$ via unformalized order-$10$ SDP certificates, our work addresses \emph{all} $n \in \mathbb{N}$ simultaneously with full \texttt{TCB-0} kernel verification in Lean~4, isolating the exact remaining frontier.
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\caption{Comparison across results on Erd\H{o}s Problem \#23 ($N = 5n$, $\rho = 2e/N^2 = 0.08\,e/n^2$).}
+\label{tab:literature}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.05cm}>{\raggedright\arraybackslash}p{2.55cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{3.15cm}>{\raggedright\arraybackslash}p{2.2cm}@{}}
+\toprule
+Work & Density Regime ($\rho$) & Vertex Order & Primary Technique & Verification / TCB \\
+\midrule
+EFPS (1988)~\cite{efps1988} & $\rho \ge 0.40$ ($e \ge 5n^2$) & All $N$ & Neighborhood-cut averaging & Paper proof (formalized in \lean{R2}) \\
+CJK (1997)~\cite{cjk1997} & $\delta > 3N/8$ (hom.\ to $C_5$) & All $N$ & Degree / structural analysis & Paper proof (formalized in \lean{H2_R1}) \\
+BCL (2021)~\cite{bcl2021} & $\rho \le 0.2486$ or $\rho \ge 0.3197$ & Large $N$ & Flag algebras + stability ($N^2/23.5$ global) & Computer-assisted SDP (unformalized) \\
+Ferudun (2026)~\cite{ferudun2026} & All $\rho$ & $1 \le n \le 40$ ($N \le 200$) & 7-root envelope, order-10 FA PSD, $\beta(G[t])=t^2\beta(G)$ & Computer-assisted SDP (unformalized) \\
+\textbf{This work} & $e \notin (2.215n^2, 5n^2)$ + balanced/subcase reductions & \textbf{All $n \in \mathbb{N}$} & Structural cuts, Blakley--Roy, CJK, 5-cuts, residual moments & \textbf{Lean~4.33.1 kernel (\texttt{TCB-0})} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Formal Verification and Traceability}\label{sec:traceability}
+
+Table~\ref{tab:traceability} maps every mathematical claim in the abstract and body one-to-one to its exact fully-qualified declaration in \lean{Erdos23.Interface} (\filepath{Erdos23/Interface.lean}), its underlying source module, provenance, and verbatim \texttt{\#print axioms} status.
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.10cm}>{\raggedright\arraybackslash}p{4.45cm}>{\raggedright\arraybackslash}p{2.35cm}>{\raggedright\arraybackslash}p{1.90cm}l@{}}
+\caption{1-to-1 Claim-to-Lean-Declaration Traceability Table. All declarations reside in the \lean{Erdos23.Interface} namespace. Axioms: \texttt{Std.} denotes \texttt{[propext, Classical.choice, Quot.sound]} via \texttt{\#print axioms}; \texttt{Def.} denotes a \texttt{Prop} definition.}\label{tab:traceability}\\
+\toprule
+Claim in Paper & Declaration & Source Module & Provenance & Axioms \\
+\midrule
+\endfirsthead
+\toprule
+Claim in Paper & Declaration & Source Module & Provenance & Axioms \\
+\midrule
+\endhead
+\midrule
+\multicolumn{5}{r}{\emph{Continued on next page}} \\
+\bottomrule
+\endfoot
+\bottomrule
+\endlastfoot
+Canonical target ($\forall n, |V|=5n$) & \lean{Erdos23Conjecture} (\lean{Erdos23.Statements.general}) & \filepath{Erdos23/Statements.lean} & Upstream (FC) & \texttt{Def.} \\
+Lower-density leaf ($2.215n^2 < e \le 2.5n^2$, $\chi \ge 4$) & \lean{Leaf1} & \filepath{..._H1_R1_H1_R1.lean} & New & \texttt{Def.} \\
+Lower-middle leaf ($2.5n^2 < e \le 3n^2+2$, $\chi \ge 4$) & \lean{Leaf2} & \filepath{..._H1_R1_H1_R1.lean} & New & \texttt{Def.} \\
+Middle leaf ($3n^2+2 < e < 4n^2$, $\delta \le 15n/8$) & \lean{Leaf3} & \filepath{..._H1_R1_H2_R1.lean} & New & \texttt{Def.} \\
+Upper-middle leaf ($4n^2 \le e < 5n^2$, $\delta \le 15n/8$) & \lean{Leaf4} & \filepath{..._H1_R1_H2_R1.lean} & New & \texttt{Def.} \\
+13-conjunct balanced 3-col residual & \lean{BalancedLeaf3OpenResidual} & \filepath{erdos23-3col-balanced-master.lean} & New & \texttt{Def.} \\
+Negated balanced residual & \lean{BalancedLeaf3NoResidual} & \filepath{Erdos23/Interface.lean} & New & \texttt{Def.} \\
+Non-balanced Leaf-3 predicate & \lean{Leaf3NonBalanced3Col} & \filepath{Erdos23/Interface.lean} & New & \texttt{Def.} \\
+Sharpened non-balanced Leaf-3 & \lean{Leaf3NonBalanced3ColSharpened} & \filepath{Erdos23/Interface.lean} & New & \texttt{Def.} \\
+\midrule
+Elementary max-cut bound for \lean{R2} & \lean{HalfCut.sol_r2} & \filepath{Erdos23/Interface.lean} & New & \texttt{Std.} \\
+Elementary max-cut bound for \lean{R2_H1_R1} & \lean{HalfCut.sol_r2_h1_r1} & \filepath{Erdos23/Interface.lean} & New & \texttt{Std.} \\
+Full four-leaf reduction to \lean{general} & \lean{erdos23_of_four_leaves} & \filepath{Erdos23/Interface.lean} & Upstream + New & \texttt{Std.} \\
+Split Leaf 3 at balanced 3-col & \lean{leaf3_of_non_balanced_and_no_residual} & \filepath{Erdos23/Interface.lean} & New & \texttt{Std.} \\
+Composed four-leaf + residual & \lean{erdos23_of_four_leaves_and_balanced_residual} & \filepath{Erdos23/Interface.lean} & Upstream + New & \texttt{Std.} \\
+Sharpened end-to-end reduction & \lean{erdos23_of_four_leaves_sharpened} & \filepath{Erdos23/Interface.lean} & Upstream + New & \texttt{Std.} \\
+Unconditional $\alpha \ge 2.95n$ cut & \lean{indep_cut_295} & \filepath{erdos23-leaf3-subcase.lean} & New & \texttt{Std.} \\
+Gap closure for $\alpha \ge 2.95n$ & \lean{erdos23_gap_of_indep_ge_295} & \filepath{erdos23-leaf3-subcase.lean} & New & \texttt{Std.} \\
+Gap closure for Clebsch $Cl_{16}$ hom. & \lean{erdos23_gap_of_clebsch_hom} & \filepath{erdos23-leaf3-subcase.lean} & New & \texttt{Std.} \\
+Gap closure for Petersen $P_{10}$ hom. & \lean{erdos23_gap_of_petersen_hom} & \filepath{erdos23-leaf3-subcase.lean} & New & \texttt{Std.} \\
+Gap closure for Gr\"otzsch $G_{11}$ hom. & \lean{erdos23_gap_of_grotzsch_hom} & \filepath{erdos23-leaf3-subcase.lean} & New & \texttt{Std.} \\
+Gap closure for Wagner $M_8$ hom. & \lean{erdos23_gap_of_wagner_hom} & \filepath{erdos23-leaf3-subcase.lean} & New & \texttt{Std.} \\
+2-pair block cover ($e \ge 4n^2+4$) & \lean{density_of_block_cover} & \filepath{erdos23-edge-block-cover.lean} & New & \texttt{Std.} \\
+14-vertex \texttt{r4} forcing ($e \ge 4n^2+4$) & \lean{density_of_r4_template} & \filepath{erdos23-edge-block-cover.lean} & New & \texttt{Std.} \\
+Leaf-3 excludes 2-pair cover & \lean{leaf3_no_block_cover} & \filepath{Erdos23/Interface.lean} & New & \texttt{Std.} \\
+Leaf-3 excludes \texttt{r4} template & \lean{leaf3_no_r4_template} & \filepath{Erdos23/Interface.lean} & New & \texttt{Std.} \\
+Counterexample in 13-clause residual & \lean{balanced_3col_leaf3_counterexample_in_residual} & \filepath{erdos23-3col-balanced-master.lean} & New & \texttt{Std.} \\
+Balanced 3-col outside residual & \lean{balanced_3col_leaf3_H1_reduction} & \filepath{erdos23-3col-balanced-master.lean} & New & \texttt{Std.} \\
+Negated residual $\to$ Leaf-3 \lean{H1} & \lean{leaf3_H1_of_balanced_3col_and_no_residual} & \filepath{erdos23-3col-balanced-master.lean} & New & \texttt{Std.} \\
+Closure under balanced 3-col hyp. & \lean{leaf3_of_balanced_3col_assumption} & \filepath{Erdos23/Interface.lean} & New & \texttt{Std.} \\
+\end{longtable}
+\endgroup
+
+\subsection{TCB-0 Reproducibility and Non-Certifying Diagnostics}\label{subsec:tcb0}
+
+All formal guarantees depend strictly on the Lean~4.33.1 kernel (using toolchain \lean{leanprover/lean4:v4.33.1} and Mathlib \texttt{v4.33.1} pinned in \filepath{lake-manifest.json}):
+\begin{enumerate}
+  \item Removing cached objects under \texttt{.lake/build/lib/lean/Erdos23} and \filepath{OMAReductions}, and running sequential \texttt{lake build {-}{-}wfail} across all ten modules, followed by \texttt{lake build {-}{-}wfail} \lean{Erdos23.Interface} and \texttt{lake build {-}{-}wfail}, succeeds with zero errors and zero compiler warnings (\texttt{1,625} jobs total with cached Mathlib).
+  \item Across all Lean sources in \filepath{Erdos23/} and \filepath{OMAReductions/}, source scans confirm zero occurrences of \texttt{sorry}, \texttt{admit}, \texttt{axiom}, or \texttt{native\_decide}.
+  \item Running \texttt{\#print axioms} at the end of \filepath{Erdos23/Interface.lean} on both \lean{HalfCut} theorems and all 18 exported headline theorems outputs strictly subsets of \texttt{[propext, Classical.choice, Quot.sound]}.
+  \item All exploratory scripts and logs---\filepath{leaf3_3col_lib.py}, \filepath{leaf3_cs_benchmarks.py}, \filepath{leaf3_cs_sdp_solver.py}, \filepath{leaf3_cs_sos_lib.py}, the C branch-and-bound solver \filepath{leaf3_disjoint_exact.c}, and three JSON benchmark files---live exclusively in \filepath{diagnostics/} with a dedicated non-certifying notice (\filepath{diagnostics/README.md}). No formal Lean module imports or depends on any artifact in \filepath{diagnostics/}.
+\end{enumerate}
+
+\section{Open Problems and Limitations}\label{sec:frontier}
+
+We emphasize the exact boundary between what is machine-checked and what remains open:
+\begin{enumerate}
+  \item \textbf{General conjecture status:} \lean{Erdos23.Statements.general} remains open for general $n \in \mathbb{N}$ across four surviving maximal $K_3$-free leaves: \lean{Leaf1} ($2.215n^2 < e \le 2.5n^2$, $\chi \ge 4$), \lean{Leaf2} ($2.5n^2 < e \le 3n^2+2$, $\chi \ge 4$), \lean{Leaf3} ($3n^2+2 < e < 4n^2$, $\delta \le 15n/8$), and \lean{Leaf4} ($4n^2 \le e < 5n^2$, $\delta \le 15n/8$).
+  \item \textbf{Non-balanced Leaf~3:} Even within \lean{Leaf3}, ruling out balanced $3$-colorable graphs still leaves \lean{Leaf3NonBalanced3ColSharpened} (unbalanced $3$-colorable graphs and $\chi \ge 4$ graphs with $\alpha < 2.95n$ and without Clebsch, Petersen, Gr\"otzsch, Wagner, or block-cover structure) open, as captured cleanly in Theorem~\ref{thm:balanced-composed}.
+  \item \textbf{Balanced $3$-colorable Leaf~3:} Within the balanced $3$-colorable subcase, \lean{BalancedLeaf3OpenResidual} itself remains open. As recorded for non-certifying exploratory context in \filepath{diagnostics/README.md}, weighted blow-up stress tests and low-order local moment relaxations motivated successively adding stronger cut families (\lean{optHalfNS_phi}, \lean{sdGreedyGain}, \lean{threshSet}, \lean{optSingleNbhdSet}) into \lean{BalancedLeaf3OpenResidual}; closing all 13 clauses simultaneously appears to require either higher-order multi-root semidefinite certificates (as in~\cite{ferudun2026} for $n \le 40$) formalized in Lean~4, or a new global structural invariant forcing imbalance cancellation.
+\end{enumerate}
+
+\clearpage
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

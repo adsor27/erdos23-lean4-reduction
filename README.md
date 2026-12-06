@@ -1,36 +1,44 @@
-# Erdős Problem 23 in Lean 4
+# Erdős Problem #23 in Lean 4 (`TCB-0` Formal Reduction & Balanced 3-Color Framework)
 
-Erdős asked whether every triangle-free graph on $5n$ vertices can be made bipartite by deleting at most $n^2$ edges. Equivalently, a cut must leave at most $n^2$ of the graph’s $e$ edges on the same side.
+**Erdős Problem #23** (also known as Erdős's max-cut conjecture for triangle-free graphs) asks whether every triangle-free graph $G$ on $N = 5n$ vertices can be made bipartite by deleting at most $n^2 = N^2/25$ edges (`Erdos23.Statements.general`).
 
-## Verified reduction
+This repository provides a **self-contained, TCB-0 Lean 4.33.1 formalization** anchored at the single entry point [`Erdos23/Interface.lean`](Erdos23/Interface.lean). Every headline theorem builds cleanly under `lake build --wfail` with **zero `sorry`**, **zero `native_decide`**, and axioms restricted strictly to `[propext, Classical.choice, Quot.sound]`. Exploratory Python/C/JSON research scripts are strictly separated inside [`diagnostics/`](diagnostics/) with an explicit non-certifying notice ([`diagnostics/README.md`](diagnostics/README.md)).
 
-All eight Lean 4.33.1 modules built with zero warnings and zero `sorry` placeholders. Their proofs use only `propext`, `Classical.choice`, and `Quot.sound`. With cached dependencies and one compiler process at a time, `lake build --wfail` used about 1.82 GB of peak resident memory.
+## Verified Quickstart (`TCB-0`)
 
-- `OMAReductions/` contains the common steps of the four-leaf reduction and Attempt 4’s lower-density branch. A surviving counterexample in that branch must satisfy $e > 2.215n^2$. The open-math-agents source workspace combines both branches in `scratch/erdos23-full-composed.lean`.
-- `Erdos23/erdos23-3col-balanced-master.lean` proves that every Leaf 3 counterexample with three equal color classes satisfies `BalancedLeaf3OpenResidual`.
-- `Erdos23/erdos23-leaf3-subcase.lean` proves the target for $3.1075n^2 \le e \le 3.99625n^2$ when the graph has an independent set of size at least $2.95n$ or a homomorphism to the Clebsch, Petersen, Grötzsch, or Wagner graph.
-- `Erdos23/erdos23-edge-block-cover.lean` proves $e \ge 4n^2+4$ under the Leaf 3 block hypothesis when two pairs of disjoint induced bipartite blocks together cover all edges. This excludes the 14-vertex `r4` template.
-
-## Reusable tools
-
-The Python tools use only the standard library. In `tools/`, `leaf3_cs_sdp_solver.py` solves flag-algebra semidefinite programs numerically, and `leaf3_cs_sos_lib.py` constructs five-vertex moment matrices with exact `Fraction` coefficients. The companion driver for exact rational $LDL^{\mathsf T}$ dual certification is in the source workspace at `scratch/leaf3_cs_sos_run.py`.
-
-`leaf3_disjoint_exact.c` uses integer branch-and-bound to find two disjoint induced bipartite blocks exceeding a supplied edge cap or certify the cap by exhaustion. `leaf3_cs_benchmarks.py` uses `leaf3_3col_lib.py` to replay the shared-neighbor, alternating-stress, and flow-residual JSON results, including 7,013 alternating-stress records.
-
-## Open frontier
-
-Balanced three-color Leaf 3 remains open in the middle-density regime $3n^2+2 < e < 4n^2$. Local cuts, moment smoothing, and six-vertex linear programs still give bounds above the $n^2$ deletion target.
-
-## Quickstart
-
-From the repository root, with Elan and Python 3 installed, build the Lean library and run both Python self-tests.
+With Lean `v4.33.1` (`elan`) installed and Mathlib cached:
 
 ```sh
-lake exe cache get && lake build --wfail
-python3 -B tools/leaf3_cs_sdp_solver.py
-python3 -B tools/leaf3_cs_sos_lib.py
+lake exe cache get
+lake build --wfail Erdos23.Interface
+lake build --wfail
 ```
+
+Building `Erdos23.Interface` verifies all ten Lean modules together and runs `#print axioms` on all exported headline theorems. With cached dependencies and sequential module compilation, peak resident memory stays around ~1.8 GB.
+
+## Repository Structure & Module Provenance
+
+### Formal Lean 4 Development (`TCB-0`: `Erdos23/` + `OMAReductions/`)
+
+- [`Erdos23/Statements.lean`](Erdos23/Statements.lean) *(Upstream — Formal Conjectures)*: Canonical statement definitions (`Erdos23.Statements.general`, `orderFive`, `orderTwentyFive`, `blowupC5`, `blowupC5Tight`) extracted from `FormalConjectures/ErdosProblems/23.lean` at commit `9097e2f90e66d2f6244209cb1c07f7120d17ec53`.
+- [`OMAReductions/R_Erdos23_erdos_23_R2.lean`](OMAReductions/R_Erdos23_erdos_23_R2.lean) *(Upstream adaptation — `open-math-agents`)*: Proves the Erdős–Faudree–Pach–Spencer (1988) dense bound ($e \ge 5n^2$) and reduces `Erdos23.Statements.general` to `2n^2 \le e < 5n^2` maximal triangle-free graphs (`H1`) plus elementary max-cut (`H2`).
+- [`OMAReductions/R_Erdos23_erdos_23_R2_H1_R1.lean`](OMAReductions/R_Erdos23_erdos_23_R2_H1_R1.lean) *(New)*: Two-neighborhood bipartite extension cut identity (`extend_cut`).
+- [`OMAReductions/R_Erdos23_erdos_23_R2_H1_R1_H1_R1.lean`](OMAReductions/R_Erdos23_erdos_23_R2_H1_R1_H1_R1.lean) *(New)*: Blakley–Roy $P_3$ inequality raising the lower density bound to $\frac{271}{125}n^2 = 2.168n^2$, subset Mantel $\alpha(G) < 3n$, $\{C_3,C_5\}$-free and $C_5$-homomorphism elimination, greedy bipartite extension, 3-colorable cut up to $e \le 3n^2+2$, and split at $3n^2+2$.
+- [`OMAReductions/R_Erdos23_erdos_23_R2_H1_R1_H1_R1_H1_R1.lean`](OMAReductions/R_Erdos23_erdos_23_R2_H1_R1_H1_R1_H1_R1.lean) *(New)*: Lower-middle branch raising the lower edge threshold to $\frac{443}{200}n^2 = 2.215n^2$, proving $n \ge 2$, and splitting at $5n^2/2$ into **Leaf 1** and **Leaf 2** ($\chi \ge 4$).
+- [`OMAReductions/R_Erdos23_erdos_23_R2_H1_R1_H1_R1_H2_R1.lean`](OMAReductions/R_Erdos23_erdos_23_R2_H1_R1_H1_R1_H2_R1.lean) *(New)*: Upper-middle branch proving Chen–Jin–Koh ($\delta > 3N/8 \implies C_5$-homomorphism), diameter $\le 2$ from maximality, disjoint bipartite block packing (`2n^2 + 1 + |E[W_1]| + |E[W_2]| < e`), and splitting at $4n^2$ into **Leaf 3** ($3n^2+2 < e < 4n^2$) and **Leaf 4** ($4n^2 \le e < 5n^2$).
+- [`Erdos23/erdos23-3col-balanced-master.lean`](Erdos23/erdos23-3col-balanced-master.lean) *(New)*: Balanced (equal-class) 3-colorable Leaf-3 framework (`6,278` lines), proving that any balanced 3-colorable Leaf-3 counterexample satisfies every one of the 13 conjuncts of `BalancedLeaf3OpenResidual`.
+- [`Erdos23/erdos23-leaf3-subcase.lean`](Erdos23/erdos23-leaf3-subcase.lean) *(New)*: Unconditional cut bound `indep_cut_295` ($\alpha(G) \ge 2.95n$) plus Clebsch ($Cl_{16}$), Petersen, Grötzsch, and Wagner ($M_8$) 5-cut homomorphism theorems on $[3.1075n^2, 3.99625n^2]$.
+- [`Erdos23/erdos23-edge-block-cover.lean`](Erdos23/erdos23-edge-block-cover.lean) *(New)*: Conditional exclusion (`density_of_block_cover`, `density_of_r4_template`) showing that two pairs of disjoint induced bipartite blocks covering all edges force $e \ge 4n^2+4$ under Leaf 3's block cap, excluding the 14-vertex `r4` template.
+- [`Erdos23/Interface.lean`](Erdos23/Interface.lean) *(New — Single Canonical Entry Point)*: Self-contained elementary max-cut proofs (`HalfCut.sol_r2`, `HalfCut.sol_r2_h1_r1`), complete four-leaf composition (`erdos23_of_four_leaves`), full composition with the balanced residual (`erdos23_of_four_leaves_and_balanced_residual`, `erdos23_of_four_leaves_sharpened`), re-exports of all Leaf-3 subcase and block-cover exclusions, and `#print axioms` audit for every headline theorem.
+
+### Non-Certifying Tools (`diagnostics/`)
+
+All Python, C, and JSON files live exclusively in [`diagnostics/`](diagnostics/). They are exploratory tools not relied upon by any formal Lean theorem; see [`diagnostics/README.md`](diagnostics/README.md).
+
+### Manuscript (`paper.tex`, `references.bib`, `paper.pdf`)
+
+Full mathematical exposition, 1-to-1 claim-to-declaration traceability table anchored to `Erdos23.Interface`, explicit upstream/new attribution, and literature comparison (including Erdős–Faudree–Pach–Spencer 1988, Hatami–Hladký–Král'–Norine–Razborov 2013, Balogh–Clemen–Lidický 2021, Chen–Jin–Koh 1997, and Ferudun 2026).
 
 ## License
 
-The MIT license covers original contributions to this export. Upstream code and formal statements retain their Apache-2.0 terms and attribution to Guillaume Baud, the Left to Solve contributors, and The Formal Conjectures Authors. [MIT license](LICENSE) · [Upstream notice](https://github.com/adsor27/open-math-agents/blob/9be9e9e5f67f087d9a859352607443da6c74193c/NOTICE) · [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)
+The MIT license ([LICENSE](LICENSE)) covers original contributions in this repository. Upstream code and formal statements retain their Apache-2.0 terms and attribution to Guillaume Baud, the Left to Solve contributors (`open-math-agents`), and The Formal Conjectures Authors (`formal-conjectures`).
