@@ -1,11 +1,17 @@
-# Verbatim Clean-Rebuild Axiom Audit for erdos23-lean4-reduction (v4)
-# Pre-step:  rm -rf .lake/build/lib/lean/Erdos23 .lake/build/lib/lean/OMAReductions
-# Command:   lake build --wfail Erdos23.Interface
-# Toolchain: leanprover/lean4:v4.33.1
-# Lean tree commit (unchanged since v2): b6e1c8103c29e51b619fca33aca7073555ebda0f
-# Scope:     Fresh non-cached build of all 10 project modules + all 20 audited
-#            declarations in Erdos23/Interface.lean (2 HalfCut closures + 18 headline theorems)
+# Reproducible Clean-Rebuild Axiom Audit for erdos23-lean4-reduction (v5)
+# Toolchain (lean-toolchain):       leanprover/lean4:v4.33.1
+# lake-manifest.json SHA-256:       155d310474e19d65302161a4ccd2a126454e1581ccd676529a6a9ff204651f44
+# Lean source-tree SHA-256:         7f09d51a5df769c4da8953b497ff6d62b6dfa1714b666e92510c10ffb842323e
+#   (Erdos23/ + OMAReductions/, 10 .lean files, 11,025 lines; computed via:
+#    LC_ALL=C find Erdos23 OMAReductions -name '*.lean' | LC_ALL=C sort | xargs sha256sum | sha256sum)
+# Lean tree commit (unchanged v2):  b6e1c8103c29e51b619fca33aca7073555ebda0f
+# Cache policy:                     Clean rebuild of all 10 project modules with cached Mathlib
+#   (lake exe cache get; rm -rf .lake/build/lib/lean/Erdos23 .lake/build/lib/lean/OMAReductions;
+#    lake build --wfail Erdos23.Interface)
+# Scope:                            All 10 project modules + all 34 audited #print axioms declarations
+#   (20 in Erdos23/Interface.lean + 14 internal module audits), allowlist {propext, Classical.choice, Quot.sound}
 
+# === RAW COMPILER OUTPUT ===
 ✔ [1614/1623] Built Erdos23.Statements (14s)
 ℹ [1615/1623] Built Erdos23.«erdos23-edge-block-cover» (27s)
 info: Erdos23/erdos23-edge-block-cover.lean:125:0: 'Erdos23EdgeBlockCover.density_of_r4_template' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -63,3 +69,20 @@ info: Erdos23/Interface.lean:563:0: 'Erdos23.Interface.balanced_3col_leaf3_H1_re
 info: Erdos23/Interface.lean:564:0: 'Erdos23.Interface.leaf3_H1_of_balanced_3col_and_no_residual' depends on axioms: [propext, Classical.choice, Quot.sound]
 info: Erdos23/Interface.lean:565:0: 'Erdos23.Interface.leaf3_of_balanced_3col_assumption' depends on axioms: [propext, Classical.choice, Quot.sound]
 Build completed successfully (1623 jobs).
+
+# === ENFORCED AXIOM GATE OUTPUT (python3 scripts/check_axioms.py) ===
+=== Erdos23 Lean 4 Axiom & Hygiene Gate ===
+Mode:                     lake-build
+Toolchain:                leanprover/lean4:v4.33.1
+lake-manifest.json SHA256: 155d310474e19d65302161a4ccd2a126454e1581ccd676529a6a9ff204651f44
+Lean tree SHA256:         7f09d51a5df769c4da8953b497ff6d62b6dfa1714b666e92510c10ffb842323e
+Lean sources scanned:     10 files (11025 lines)
+Forbidden token hits:     0 (sorry/admit/axiom/native_decide)
+Interface declarations:   20/20
+Internal module audits:   14/14
+Total expected audited:   34/34
+Total parsed prints:      34
+Allowlist:                ['Classical.choice', 'Quot.sound', 'propext']
+Observed axioms union:    ['Classical.choice', 'Quot.sound', 'propext']
+
+PASS: All 34 expected declarations (20 Interface + 14 internal) verified strictly within {propext, Classical.choice, Quot.sound} with 0 forbidden tokens.
