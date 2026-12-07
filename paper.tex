@@ -1,6 +1,7 @@
 \documentclass[11pt,reqno]{amsart}
 
 \usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
 \usepackage{booktabs}
 \usepackage{longtable}
 \usepackage{array}
@@ -55,6 +56,7 @@
 \keywords{Erd\H{o}s Problem \#23, triangle-free graphs, max-cut, Lean 4, formal verification}
 
 \setlength{\emergencystretch}{3em}
+\tolerance=9999
 
 \begin{document}
 
@@ -95,18 +97,27 @@ because replicating an optimal bipartition across twin classes gives $\beta(G[t]
 \label{tab:conventions}
 \scriptsize
 \setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{@{}llll>{\raggedright\arraybackslash}p{4.7cm}@{}}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{@{}llll>{\raggedright\arraybackslash}p{9.5cm}@{}}
 \toprule
 Threshold & $c = e/n^2$ & $d = e/N^2$ & $\rho = 2e/N^2$ & Scope and Role in Reduction / Literature \\
 \midrule
 $2n^2$ & $2.0$ & $0.08$ & $0.16$ & \lean{R2} sparse branch on arbitrary $G$ (\lean{HalfCut.sol_r2} gives $\le \lfloor e/2 \rfloor$, also closing $e = 2n^2+1$) \\
+\addlinespace[4pt]
 $\frac{271}{125}n^2$ & $2.168$ & $0.08672$ & $0.17344$ & Post-maximalization $K$ lower bound (Blakley--Roy) \\
+\addlinespace[4pt]
 $\frac{443}{200}n^2$ & $2.215$ & $0.08860$ & $0.17720$ & Post-maximalization $K$ Leaf-1 floor (\lean{..._H1_R1_H1_R1_H1_R1}) \\
+\addlinespace[4pt]
 $\frac{5}{2}n^2$ & $2.5$ & $0.10$ & $0.20$ & Maximal $K$ boundary between \lean{Leaf1} and \lean{Leaf2} \\
+\addlinespace[4pt]
 $3n^2$ ($3n^2+2$) & $3.0$ ($+2$) & $0.12$ & $0.24$ & Post-max.\ $3$-col.\ cut ($e \le 3n^2+2$); \lean{Leaf3} floor \\
+\addlinespace[4pt]
 $\frac{1243}{400}n^2$ & $3.1075$ & $0.12430$ & $0.24860$ & BCL~\cite{bcl2021} asympt.\ tail ($> 3n^2+2$ iff $n \ge 5$) \\
+\addlinespace[4pt]
 $\frac{3197}{800}n^2$ & $3.99625$ & $0.15985$ & $0.31970$ & BCL~\cite{bcl2021} asympt.\ tail / \lean{hgap} right endpoint \\
+\addlinespace[4pt]
 $4n^2$ & $4.0$ & $0.16$ & $0.32$ & Maximal $K$ boundary between \lean{Leaf3} and \lean{Leaf4} \\
+\addlinespace[4pt]
 $5n^2$ & $5.0$ & $0.20$ & $0.40$ & Arbitrary $G$ directly closed for $e \ge 5n^2$ (\lean{dense}) \\
 \bottomrule
 \end{tabular}
@@ -122,7 +133,7 @@ The formalization is organized as a self-contained repository anchored at the si
 \label{tab:provenance}
 \scriptsize
 \setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{2.1cm}r>{\raggedright\arraybackslash}p{4.6cm}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.8cm}>{\raggedright\arraybackslash}p{2.5cm}r>{\raggedright\arraybackslash}p{6.4cm}@{}}
 \toprule
 File / Directory & Provenance & Lines & Role \\
 \midrule
@@ -414,7 +425,7 @@ Research on Erd\H{o}s Problem \#23~\cite{erdos1975} (summarized in Table~\ref{ta
 \label{tab:literature}
 \scriptsize
 \setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{2.60cm}>{\raggedright\arraybackslash}p{2.05cm}>{\raggedright\arraybackslash}p{2.85cm}>{\raggedright\arraybackslash}p{2.20cm}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.35cm}>{\raggedright\arraybackslash}p{3.90cm}>{\raggedright\arraybackslash}p{2.50cm}>{\raggedright\arraybackslash}p{3.75cm}>{\raggedright\arraybackslash}p{2.95cm}@{}}
 \toprule
 Work & Density Regime ($\rho$) & Vertex Order & Primary Technique & Verification / TCB \\
 \midrule
@@ -434,7 +445,7 @@ Table~\ref{tab:traceability} maps the exported declarations in \lean{Erdos23.Int
 \begingroup
 \scriptsize
 \setlength{\tabcolsep}{3pt}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.35cm}>{\raggedright\arraybackslash}p{4.35cm}>{\raggedright\arraybackslash}p{2.25cm}>{\raggedright\arraybackslash}p{1.80cm}l@{}}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.55cm}>{\raggedright\arraybackslash}p{5.55cm}>{\raggedright\arraybackslash}p{3.50cm}>{\raggedright\arraybackslash}p{1.95cm}l@{}}
 \caption{Exported-Declaration Traceability Table for \lean{Erdos23.Interface}. All listed declarations reside in \lean{Erdos23.Interface}. Upstream \filepath{Erdos23/Statements.lean} declares only the graph definition \lean{blowupC5} and \texttt{Prop} abbreviations (namely \lean{general}, \lean{orderFive}, \lean{orderTwentyFive}, \lean{orderTwentyFiveTight}, and \lean{blowupC5Tight}) rather than proved theorems; Table~\ref{tab:traceability} does not certify~\eqref{eq:blowup-transfer}. Here \texttt{Std.} denotes \texttt{[propext, Classical.choice, Quot.sound]} verbatim as listed in \hyperref[app:axioms]{the Appendix} and \filepath{AXIOM_AUDIT.txt}; \texttt{Def.} denotes a \texttt{Prop} definition/abbreviation.}\label{tab:traceability}\\
 \toprule
 Claim in Paper & Declaration & Source Module & Provenance & Axioms \\
@@ -501,6 +512,8 @@ We carefully separate the open mathematical status of Erd\H{o}s Problem \#23 fro
   \item \textbf{Non-balanced Leaf~3:} Even within maximal \lean{Leaf3} graphs, excluding balanced $3$-colorings leaves the universal cut-existence proposition \lean{Leaf3NonBalanced3ColSharpened} open (covering unbalanced $3$-colorable graphs and $\chi \ge 4$ graphs with $\alpha < 2.95n$, no $2$-pair block cover, no \texttt{r4} template, and no homomorphism to $Cl_{16}$ (and hence none to $P_{10}$ or $G_{11}$ by composition into $Cl_{16}$, nor to $M_8$, which is retained as an explicit convenience wrapper; Remark~\ref{rem:five-cut-clebsch})), as stated in Theorem~\ref{thm:balanced-composed}.
   \item \textbf{Balanced $3$-colorable Leaf~3:} Post-maximalization balanced $3$-colorable graphs in \lean{Leaf3} also remain open mathematically and formally; \lean{BalancedLeaf3NoResidual} provides a sufficient residual-exclusion target (Remark~\ref{rem:residual-scope}). Non-certifying exploratory scripts in \filepath{diagnostics/README.md} motivated including cut families such as \lean{optHalfNS_phi}, \lean{sdGreedyGain}, \lean{threshSet}, and \lean{optSingleNbhdSet} in \lean{BalancedLeaf3OpenResidual}, but closing the remaining subcase will likely require either formalizing higher-order multi-root semidefinite certificates in Lean~4 or establishing a new global structural invariant forcing vertex-imbalance cancellation.
 \end{enumerate}
+
+\clearpage
 
 \section{Appendix: Verbatim Lean 4 Kernel Axiom Audit}\label{app:axioms}
 
