@@ -1,0 +1,33 @@
+# Verbatim Axiom Audit for erdos23-lean4-reduction (v3)
+# Command:   lake build --wfail Erdos23.Interface
+# Toolchain: leanprover/lean4:v4.33.1
+# Lean tree commit (unchanged since v2): b6e1c8103c29e51b619fca33aca7073555ebda0f
+# Scope:     All 20 audited declarations in Erdos23/Interface.lean
+#            (2 internal HalfCut closures + 18 exported headline theorems)
+
+ℹ [1623/1623] Replayed Erdos23.Interface
+info: Erdos23/Interface.lean:546:0: 'Erdos23.Interface.HalfCut.sol_r2' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Erdos23/Interface.lean:547:0: 'Erdos23.Interface.HalfCut.sol_r2_h1_r1' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Erdos23/Interface.lean:548:0: 'Erdos23.Interface.erdos23_of_four_leaves' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Erdos23/Interface.lean:549:0: 'Erdos23.Interface.leaf3_of_non_balanced_and_no_residual' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Erdos23/Interface.lean:550:0: 'Erdos23.Interface.erdos23_of_four_leaves_and_balanced_residual' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: Erdos23/Interface.lean:551:0: 'Erdos23.Interface.erdos23_of_four_leaves_sharpened' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Erdos23/Interface.lean:552:0: 'Erdos23.Interface.indep_cut_295' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Erdos23/Interface.lean:553:0: 'Erdos23.Interface.erdos23_gap_of_indep_ge_295' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Erdos23/Interface.lean:554:0: 'Erdos23.Interface.erdos23_gap_of_clebsch_hom' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Erdos23/Interface.lean:555:0: 'Erdos23.Interface.erdos23_gap_of_petersen_hom' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Erdos23/Interface.lean:556:0: 'Erdos23.Interface.erdos23_gap_of_grotzsch_hom' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Erdos23/Interface.lean:557:0: 'Erdos23.Interface.erdos23_gap_of_wagner_hom' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Erdos23/Interface.lean:558:0: 'Erdos23.Interface.density_of_block_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Erdos23/Interface.lean:559:0: 'Erdos23.Interface.density_of_r4_template' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Erdos23/Interface.lean:560:0: 'Erdos23.Interface.leaf3_no_block_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Erdos23/Interface.lean:561:0: 'Erdos23.Interface.leaf3_no_r4_template' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Erdos23/Interface.lean:562:0: 'Erdos23.Interface.balanced_3col_leaf3_counterexample_in_residual' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: Erdos23/Interface.lean:563:0: 'Erdos23.Interface.balanced_3col_leaf3_H1_reduction' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Erdos23/Interface.lean:564:0: 'Erdos23.Interface.leaf3_H1_of_balanced_3col_and_no_residual' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Erdos23/Interface.lean:565:0: 'Erdos23.Interface.leaf3_of_balanced_3col_assumption' depends on axioms: [propext, Classical.choice, Quot.sound]
+Build completed successfully (1623 jobs).
