@@ -1,11 +1,43 @@
-# Verbatim Axiom Audit for erdos23-lean4-reduction (v3)
+# Verbatim Clean-Rebuild Axiom Audit for erdos23-lean4-reduction (v4)
+# Pre-step:  rm -rf .lake/build/lib/lean/Erdos23 .lake/build/lib/lean/OMAReductions
 # Command:   lake build --wfail Erdos23.Interface
 # Toolchain: leanprover/lean4:v4.33.1
 # Lean tree commit (unchanged since v2): b6e1c8103c29e51b619fca33aca7073555ebda0f
-# Scope:     All 20 audited declarations in Erdos23/Interface.lean
-#            (2 internal HalfCut closures + 18 exported headline theorems)
+# Scope:     Fresh non-cached build of all 10 project modules + all 20 audited
+#            declarations in Erdos23/Interface.lean (2 HalfCut closures + 18 headline theorems)
 
-ℹ [1623/1623] Replayed Erdos23.Interface
+✔ [1614/1623] Built Erdos23.Statements (14s)
+ℹ [1615/1623] Built Erdos23.«erdos23-edge-block-cover» (27s)
+info: Erdos23/erdos23-edge-block-cover.lean:125:0: 'Erdos23EdgeBlockCover.density_of_r4_template' depends on axioms: [propext, Classical.choice, Quot.sound]
+✔ [1616/1623] Built OMAReductions.R_Erdos23_erdos_23_R2 (44s)
+ℹ [1617/1623] Built Erdos23.«erdos23-leaf3-subcase» (106s)
+info: Erdos23/erdos23-leaf3-subcase.lean:847:0: 'Leaf3Subcases.erdos23_gap_of_indep_ge_295' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Erdos23/erdos23-leaf3-subcase.lean:848:0: 'Leaf3Subcases.erdos23_gap_of_clebsch_hom' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Erdos23/erdos23-leaf3-subcase.lean:849:0: 'Leaf3Subcases.erdos23_gap_of_petersen_hom' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Erdos23/erdos23-leaf3-subcase.lean:850:0: 'Leaf3Subcases.erdos23_gap_of_grotzsch_hom' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Erdos23/erdos23-leaf3-subcase.lean:851:0: 'Leaf3Subcases.erdos23_gap_of_wagner_hom' depends on axioms: [propext, Classical.choice, Quot.sound]
+✔ [1618/1623] Built OMAReductions.R_Erdos23_erdos_23_R2_H1_R1 (49s)
+✔ [1619/1623] Built OMAReductions.R_Erdos23_erdos_23_R2_H1_R1_H1_R1 (157s)
+✔ [1620/1623] Built OMAReductions.R_Erdos23_erdos_23_R2_H1_R1_H1_R1_H2_R1 (59s)
+✔ [1621/1623] Built OMAReductions.R_Erdos23_erdos_23_R2_H1_R1_H1_R1_H1_R1 (93s)
+ℹ [1622/1623] Built Erdos23.«erdos23-3col-balanced-master» (359s)
+info: Erdos23/erdos23-3col-balanced-master.lean:6271:0: 'Erdos23ThreeColOptHalfNS.same_color_pair_min_add_overlap_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Erdos23/erdos23-3col-balanced-master.lean:6272:0: 'Erdos23ThreeColSD.same_color_pair_min_le_of_sd_over_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Erdos23/erdos23-3col-balanced-master.lean:6273:0: 'Erdos23ThreeColBalancedMaster.isBipartite_to_leaf3_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Erdos23/erdos23-3col-balanced-master.lean:6274:0: 'Erdos23ThreeColBalancedMaster.ns_avg_bipartite_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Erdos23/erdos23-3col-balanced-master.lean:6275:0: 'Erdos23ThreeColBalancedMaster.same_col_nonedge_ns_pair_avg_bipartite_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: Erdos23/erdos23-3col-balanced-master.lean:6276:0: 'Erdos23ThreeColBalancedMaster.balanced_3col_leaf3_counterexample_in_residual' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: Erdos23/erdos23-3col-balanced-master.lean:6277:0: 'Erdos23ThreeColBalancedMaster.balanced_3col_leaf3_H1_reduction' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: Erdos23/erdos23-3col-balanced-master.lean:6278:0: 'Erdos23ThreeColBalancedMaster.leaf3_H1_of_balanced_3col_and_no_residual' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+ℹ [1623/1623] Built Erdos23.Interface (17s)
 info: Erdos23/Interface.lean:546:0: 'Erdos23.Interface.HalfCut.sol_r2' depends on axioms: [propext, Classical.choice, Quot.sound]
 info: Erdos23/Interface.lean:547:0: 'Erdos23.Interface.HalfCut.sol_r2_h1_r1' depends on axioms: [propext, Classical.choice, Quot.sound]
 info: Erdos23/Interface.lean:548:0: 'Erdos23.Interface.erdos23_of_four_leaves' depends on axioms: [propext, Classical.choice, Quot.sound]

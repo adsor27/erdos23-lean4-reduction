@@ -42,6 +42,7 @@
 \theoremstyle{definition}
 \newtheorem{definition}{Definition}
 \newtheorem{remark}{Remark}
+\renewcommand{\qedsymbol}{\rule{1.1ex}{1.1ex}}
 
 \newcommand{\lean}[1]{\nolinkurl{#1}}
 \newcommand{\mlean}[1]{\text{\ttfamily\detokenize{#1}}}
@@ -58,7 +59,7 @@
 \begin{document}
 
 \begin{abstract}
-Erd\H{o}s Problem \#23 conjectures that every triangle-free graph $G$ on $N = 5n$ vertices can be made bipartite by deleting at most $n^2 = N^2/25$ edges. While the overall conjecture remains open, we present a self-contained Lean 4.33.1 formalization with zero extra trusted computing base (\texttt{TCB-0}), anchored at \texttt{Erdos23.Interface} in \texttt{Erdos23/Interface.lean}. Across ten compiled Lean 4 modules totaling 11,025 lines, we establish and compose: (1) an end-to-end reduction (\texttt{erdos23\_of\_four\_leaves}) closing the canonical Formal Conjectures target \texttt{Erdos23.Statements.general} directly on arbitrary inputs with $e \le 2n^2$ or $e \ge 5n^2$ and, after embedding into a maximal triangle-free supergraph $K$ (which can strictly increase edge count), reducing to four universal cut-existence propositions \texttt{Leaf1}--\texttt{Leaf4} covering $2.215n^2 < |E(K)| < 5n^2$; (2) the standalone finite-graph independent-set cut bound \texttt{indep\_cut\_295} ($\alpha(G) \ge 2.95n$) together with five-cut homomorphism bounds for the Clebsch ($Cl_{16}$), Petersen, Gr\"otzsch, and Wagner ($M_8$) graphs on $1243n^2 \le 400e$ and $800e \le 3197n^2$; (3) the conditional two-pair disjoint bipartite block-cover exclusion \texttt{density\_of\_block\_cover} ($e \ge 4n^2+4$), the 14-vertex \texttt{r4} exclusion (\texttt{density\_of\_r4\_template}), and their exclusions under $e < 4n^2$ (\texttt{leaf3\_no\_block\_cover} and \texttt{leaf3\_no\_r4\_template}); and (4) the post-maximalization balanced three-colorable Leaf-3 framework (\texttt{erdos23\_of\_four\_leaves\_and\_balanced\_residual}, sharpened to \texttt{erdos23\_of\_four\_leaves\_sharpened}), proving that any balanced three-colorable Leaf-3 counterexample satisfies \texttt{BalancedLeaf3OpenResidual} and providing the sufficient predicate \texttt{BalancedLeaf3NoResidual}. Every one of the 18 exported headline theorems and both internal \texttt{HalfCut} closures verifies via \texttt{\#print axioms} strictly against \texttt{[propext, Classical.choice, Quot.sound]} (reproduced verbatim in the Appendix and \texttt{AXIOM\_AUDIT.txt}) with zero \texttt{sorry}, zero \texttt{native\_decide}, and zero custom axioms; exploratory scripts live in \texttt{diagnostics/} outside all Lean imports.
+Erd\H{o}s Problem \#23 conjectures that every triangle-free graph $G$ on $N = 5n$ vertices can be made bipartite by deleting at most $n^2 = N^2/25$ edges. While the conjecture remains open, we establish and formalize two core finite-graph results alongside Leaf-3 structural exclusions. First, \texttt{erdos23\_of\_four\_leaves} reduces the canonical target \texttt{Erdos23.Statements.general} for all $n \in \mathbb{N}$: on arbitrary inputs, \texttt{R2} branches explicitly at $e \le 2n^2$ (with \texttt{HalfCut.sol\_r2} giving at most $\lfloor e/2 \rfloor$ deletions, also closing $e = 2n^2 + 1$) and closes $e \ge 5n^2$; after maximal triangle-free extension to $K$ (which can increase edge count), it reduces to four universal cut-existence propositions \texttt{Leaf1}--\texttt{Leaf4} on $2.215n^2 < |E(K)| < 5n^2$. Second, the standalone theorem \texttt{indep\_cut\_295} proves unconditionally (without maximality or density hypotheses) that every $5n$-vertex triangle-free graph with $\alpha(G) \ge 2.95n$ admits a cut deleting at most $n^2$ edges. We also prove five-cut homomorphism bounds into $Cl_{16}$ (covering $P_{10}$, $G_{11}$, and $M_8$ homomorphisms) on $1243n^2 \le 400e$ and $800e \le 3197n^2$, block-cover and 14-vertex \texttt{r4} exclusions under $e < 4n^2$, and a post-maximalization balanced three-colorable Leaf-3 framework (\texttt{erdos23\_of\_four\_leaves\_sharpened}) confining counterexamples to \texttt{BalancedLeaf3OpenResidual} with sufficient target \texttt{BalancedLeaf3NoResidual}. The self-contained Lean 4.33.1 development (\texttt{TCB-0}, 10 modules, 11,025 lines, anchored at \texttt{Erdos23.Interface}) audits all 18 exported headline theorems and both \texttt{HalfCut} closures via \texttt{\#print axioms} strictly against \texttt{[propext, Classical.choice, Quot.sound]} with zero \texttt{sorry} or \texttt{native\_decide}; exploratory scripts sit in \texttt{diagnostics/} outside Lean imports.
 \end{abstract}
 
 \maketitle
@@ -98,7 +99,7 @@ because replicating an optimal bipartition across twin classes gives $\beta(G[t]
 \toprule
 Threshold & $c = e/n^2$ & $d = e/N^2$ & $\rho = 2e/N^2$ & Scope and Role in Reduction / Literature \\
 \midrule
-$2n^2$ & $2.0$ & $0.08$ & $0.16$ & Arbitrary $G$ directly closed for $e \le 2n^2$ (\lean{R2}) \\
+$2n^2$ & $2.0$ & $0.08$ & $0.16$ & \lean{R2} sparse branch on arbitrary $G$ (\lean{HalfCut.sol_r2} gives $\le \lfloor e/2 \rfloor$, also closing $e = 2n^2+1$) \\
 $\frac{271}{125}n^2$ & $2.168$ & $0.08672$ & $0.17344$ & Post-maximalization $K$ lower bound (Blakley--Roy) \\
 $\frac{443}{200}n^2$ & $2.215$ & $0.08860$ & $0.17720$ & Post-maximalization $K$ Leaf-1 floor (\lean{..._H1_R1_H1_R1_H1_R1}) \\
 $\frac{5}{2}n^2$ & $2.5$ & $0.10$ & $0.20$ & Maximal $K$ boundary between \lean{Leaf1} and \lean{Leaf2} \\
@@ -135,7 +136,7 @@ File / Directory & Provenance & Lines & Role \\
 \filepath{Erdos23/erdos23-leaf3-subcase.lean} & New (MIT) & 853 & Standalone \lean{indep_cut_295} plus Clebsch, Petersen, Gr\"otzsch, Wagner $5$-cut theorems. \\
 \filepath{Erdos23/erdos23-edge-block-cover.lean} & New (MIT) & 125 & Conditional $4n^2+4$ density theorem for 2-pair block covers and 14-vertex \texttt{r4} template. \\
 \filepath{Erdos23/Interface.lean} & New (MIT) & 565 & Single \texttt{TCB-0} entry point, internal \lean{HalfCut} closures, end-to-end compositions, re-exports, and 20 \texttt{\#print axioms} audits. \\
-\filepath{AXIOM_AUDIT.txt} & New (MIT) & 33 & Verbatim \texttt{lake build {-}{-}wfail Erdos23.Interface} \texttt{\#print axioms} transcript. \\
+\filepath{AXIOM_AUDIT.txt} & New (MIT) & 65 & Verbatim clean-rebuild \texttt{lake build {-}{-}wfail Erdos23.Interface} transcript (\texttt{Built}, not \texttt{Replayed}; Lean tree unchanged since \texttt{b6e1c81}). \\
 \filepath{diagnostics/} & New (MIT; non-certifying) & --- & Exploratory Python, C, and JSON scripts; strictly excluded from all Lean imports. \\
 \bottomrule
 \end{tabular}
@@ -151,7 +152,7 @@ Starting from \lean{Erdos23.Statements.general}, five reduction modules dispose 
 \begin{enumerate}
 \item \textbf{Root reduction \lean{R2} (\filepath{OMAReductions/R_Erdos23_erdos_23_R2.lean}):}
 \begin{itemize}
-  \item \emph{Arbitrary-input sparse range $e \le 2n^2$:} Closed directly on $G$ by \lean{HalfCut.sol_r2}, giving $|E(G) \setminus E(H)| \le \lfloor e/2 \rfloor \le n^2$.
+  \item \emph{Arbitrary-input sparse branch $e \le 2n^2$:} \lean{R2} branches explicitly at $e \le 2n^2$ and closes $G$ directly via \lean{HalfCut.sol_r2}, giving $|E(G) \setminus E(H)| \le \lfloor e/2 \rfloor \le n^2$ (note that the same $\lfloor e/2 \rfloor$ bound also closes $e = 2n^2 + 1$ on arbitrary inputs).
   \item \emph{Maximal $K_3$-free reduction:} Otherwise $e > 2n^2$; applying \lean{Finite.exists_le_maximal} upgrades $G$ to a maximal triangle-free supergraph $K \ge G$ with $2n^2 \le |E(G)| \le |E(K)|$. Because any subgraph $H \le K$ restricts cleanly to $G \cap H \le G$ with at most $|E(K) \setminus E(H)|$ deleted edges, an $\le n^2$ cut for $K$ yields an $\le n^2$ cut for $G$.
   \item \emph{Dense range $|E(K)| \ge 5n^2$:} Closed by the Erd\H{o}s--Faudree--Pach--Spencer~\cite{efps1988} neighborhood-cut lemma (\lean{dense}). Double counting sums of squared degrees gives a vertex $v$ minimizing the count $f(v)$ of edges with neither endpoint in $N(v)$ satisfying $N^2 f(v) + 4|E(K)|^2 \le N^2 |E(K)|$; taking $S = N(v)$ (independent because $K$ is $K_3$-free) forces $(5n)^2 f(v) \le (5n)^2 n^2$ whenever $|E(K)| \ge 5n^2$, hence $f(v) \le n^2$. Since $|E(K)| \ge |E(G)|$, this also closes every arbitrary input $G$ with $e \ge 5n^2$.
 \end{itemize}
@@ -194,7 +195,7 @@ Working by contradiction on a maximal $K_3$-free supergraph $K$ with no $\le n^2
 \begin{remark}[Maximal-Extension Semantics and Scope]\label{rem:max-ext}
 Two structural consequences of the root step \lean{Finite.exists_le_maximal} in \lean{R2} govern the interpretation of all downstream bounds:
 \begin{enumerate}
-  \item \emph{Edge-count monotonicity vs.\ non-maximal graphs:} While $G \le K$ implies $\beta(G) \le \beta(K)$ (so failure of $\beta(G) \le n^2$ transfers to $K$), maximal extension can \emph{strictly increase} the number of edges ($|E(K)| > |E(G)|$). Consequently, ruling out maximal $K_3$-free counterexamples below $2.168n^2$ or $2.215n^2$ validly reduces \lean{Erdos23.Statements.general} to \lean{Leaf1}--\lean{Leaf4}, but does \emph{not} constitute a standalone Lean theorem that arbitrary non-maximal input graphs $G$ with $|E(G)| \le 2.215n^2$ satisfy $\beta(G) \le n^2$. On arbitrary inputs without maximality hypotheses, the main pipeline closes only $e \le 2n^2$ and $e \ge 5n^2$.
+  \item \emph{Edge-count monotonicity vs.\ non-maximal graphs:} While $G \le K$ implies $\beta(G) \le \beta(K)$ (so failure of $\beta(G) \le n^2$ transfers to $K$), maximal extension can \emph{strictly increase} the number of edges ($|E(K)| > |E(G)|$). Consequently, ruling out maximal $K_3$-free counterexamples below $2.168n^2$ or $2.215n^2$ validly reduces \lean{Erdos23.Statements.general} to \lean{Leaf1}--\lean{Leaf4}, but does \emph{not} constitute a standalone Lean theorem that arbitrary non-maximal input graphs $G$ with $|E(G)| \le 2.215n^2$ satisfy $\beta(G) \le n^2$. On arbitrary inputs without maximality hypotheses, \lean{R2} branches explicitly at $e \le 2n^2$ (closed via \lean{HalfCut.sol_r2}) and closes $e \ge 5n^2$ (via \lean{dense}); moreover, because \lean{HalfCut.sol_r2} yields at most $\lfloor e/2 \rfloor$ monochromatic edges on any finite graph, it also closes $e = 2n^2 + 1$ on arbitrary inputs.
   \item \emph{Non-preservation of $3$-colorings:} Adding edges to pass from $G$ to a maximal supergraph $K$ need not preserve a proper or balanced $3$-coloring of $G$. Hence the balanced $3$-colorable Leaf-3 framework introduced below applies strictly \emph{post-maximalization}, to maximal triangle-free graphs $K$ satisfying the \lean{Leaf3} hypotheses.
 \end{enumerate}
 \end{remark}
@@ -234,7 +235,7 @@ Inside \filepath{Erdos23/erdos23-leaf3-subcase.lean} and \filepath{Erdos23/erdos
 \[
 3.1075n^2 > 3n^2 + 2 \iff \frac{43}{400}n^2 > 2 \iff n \ge 5,
 \]
-so $[3.1075n^2, 3.99625n^2] \subset (3n^2+2, 4n^2)$ holds strictly for all $n \ge 5$, whereas at $n \le 4$ the left endpoint falls at or below $3n^2+2$ (for example, at $n = 3$, $e = 28$ satisfies $1243 \cdot 9 \le 400 \cdot 28$ and $800 \cdot 28 \le 3197 \cdot 9$, whereas \lean{Leaf3} requires $e > 29$).
+so $[3.1075n^2, 3.99625n^2] \subset (3n^2+2, 4n^2)$ holds strictly for all $n \ge 5$, whereas at $n \le 4$ the left endpoint falls at or below $3n^2+2$ (for example, at $n = 3$, $e = 28$ satisfies $1243 \cdot 9 \le 400 \cdot 28$ and $800 \cdot 28 \le 3197 \cdot 9$, falling in \lean{Leaf2}'s $22.5 < e \le 29$ rather than \lean{Leaf3}'s $e > 29$; similarly, at $n = 4$, $e = 50$ lies in \lean{Leaf2}'s $40 < e \le 50$ above $3.1075 \cdot 16 = 49.72$).
 
 \subsection{Independent Sets of Size at Least \texorpdfstring{$2.95n$}{2.95n} and Five-Cut Homomorphisms}
 
@@ -242,9 +243,19 @@ so $[3.1075n^2, 3.99625n^2] \subset (3n^2+2, 4n^2)$ holds strictly for all $n \g
 In \lean{Erdos23.Interface.indep_cut_295}, let $|V| = 5n$, let $G$ be any triangle-free graph on $V$ (with no maximality or edge-density requirement), and let $I \subseteq V$ be an independent set with $20|I| \ge 59n$ ($|I| \ge 2.95n$). Then there exists $S \subseteq V$ leaving at most $n^2$ monochromatic edges. The wrapper \lean{Erdos23.Interface.erdos23_gap_of_indep_ge_295} takes the same hypotheses plus the gap interval premise $\mlean{hgap} : 1243n^2 \le 400e \land 800e \le 3197n^2$ (unused in its proof body) and returns a bipartite subgraph $H \le G$ with $|E(G)\setminus E(H)| \le n^2$.
 \end{theorem}
 
-The proof analyzes $U = V \setminus I$ ($|U| \le 2.05n$): if $|E_G[U]| \le n^2$, $S = I$ succeeds immediately; otherwise double counting paths and applying \lean{mantel_subset} to $U$ yields a vertex $v \in U$ whose neighborhood split inside $U$, extended greedily across $I$, breaks the quadratic barrier $4(n^2 - e_U + P)^2 < |I|^2(|U|^2 - 4P)$ (\lean{indep_295_contra_int}).
+\begin{proof}[Proof sketch]
+Set $U := V \setminus I$, $u := |U| = 5n - |I| \le \frac{41}{20}n$, and $e_U := |E_G[U]|$. If $e_U \le n^2$, the independent set $S = I$ already leaves $e_U \le n^2$ monochromatic edges. Otherwise $e_U > n^2$; Mantel's theorem on $G[U]$ (\lean{mantel_subset}) gives $4e_U \le u^2$, forcing $u > 2n$ and $n \ge 1$. Writing $d_U(w) := |N(w)\cap U|$ and $P_U(v) := \sum_{w \in N(v)\cap U} d_U(w)$, double counting $2$-edge walks inside $U$ gives $\sum_{v\in U} P_U(v) = \sum_{w\in U} d_U(w)^2$. Choosing $v \in U$ maximizing $P_U(v)$ and setting $P := P_U(v)$, Cauchy--Schwarz yields $4e_U^2 = (\sum_{w\in U} d_U(w))^2 \le u \sum_{w\in U} d_U(w)^2 \le u^2 P$. Since $A := N(v)\cap U$ is independent by $K_3$-freeness, setting $B := U \setminus A$ gives $|E_G(A,B)| = P$ and $|E_G[B]| = e_U - P$. Extending $A$ greedily across $I$ as $S := A \cup \{x \in I : \deg_A(x) \le \deg_B(x)\}$ leaves $(e_U - P) + \sum_{x\in I}\min(\deg_A(x),\deg_B(x))$ monochromatic edges. For each $x \in I$, $K_3$-freeness forbids edges between $N(x)\cap A$ and $N(x)\cap B$, whence $4\min(\deg_A(x),\deg_B(x))^2 \le 4\deg_A(x)\deg_B(x) \le 4(|A||B| - P) \le u^2 - 4P$; Cauchy--Schwarz over $I$ gives $4\bigl(\sum_{x\in I}\min(\deg_A(x),\deg_B(x))\bigr)^2 \le |I|^2(u^2 - 4P)$. Because $4e_U^2 \le u^2 P$ and $u^2 < 8n^2$ force $e_U - P < n^2$ (\lean{hmU_lt_int}), assuming $\mathrm{same}(S) > n^2$ yields
+\[
+4(n^2 - e_U + P)^2 < |I|^2(u^2 - 4P).
+\]
+Multiplying by $u^4 > 0$, \lean{indep_295_contra_int} derives a contradiction from two integer bounds: first, $u^2(n^2 - e_U + P) \ge u^2(n^2 - e_U) + 4e_U^2 = 4n^4 + (e_U - n^2)(4e_U + 4n^2 - u^2) \ge 4n^4$ gives $4u^4(n^2 - e_U + P)^2 \ge 64n^8$; second, $4u^2 P \ge 16e_U^2 > 16n^4$ gives $u^4|I|^2(u^2 - 4P) \le (u(5n-u))^2(u^4 - 16n^4)$, which on $2n < u \le \frac{41}{20}n$ is maximized at $u = \frac{41}{20}n$ by $\bigl(\frac{2419}{400}n^2\bigr)^2 \cdot \frac{265761}{160000}n^4 < 60.75\,n^8 < 64n^8$.
+\end{proof}
 
-For homomorphism subcases, \lean{Leaf3Subcases.clebsch_five_cuts_cover} and \lean{wagner_five_cuts_cover} verify by kernel reduction (\texttt{decide +kernel}) that both the $16$-vertex Clebsch graph $Cl_{16}$ (XOR distances $\{1,2,4,8,15\}$ on $\mathrm{Fin}\,16$) and the $8$-vertex Wagner graph $M_8$ (shifts $\{1,7,4\}$ on $\mathrm{Fin}\,8$) admit five vertex subsets whose preimages partition the edges of any homomorphic source graph: every edge is monochromatic in \emph{exactly one} of the five cuts, so whenever $e \le 5n^2$ at least one cut leaves $\le n^2$ monochromatic edges (\lean{clebsch_cut}, \lean{wagner_a3_cut}). The lemmas \lean{petersen_embeds_clebsch} and \lean{grotzsch_embeds_clebsch} establish explicit kernel-checked \emph{adjacency-preserving graph homomorphisms} (maps $\mathrm{Fin}\,10 \to \mathrm{Fin}\,16$ and $\mathrm{Fin}\,11 \to \mathrm{Fin}\,16$ preserving edge adjacency; injectivity and inducedness are neither checked nor needed because adjacency preservation alone pulls back all five cuts). Exported as \lean{erdos23_gap_of_clebsch_hom}, \lean{erdos23_gap_of_petersen_hom}, \lean{erdos23_gap_of_grotzsch_hom}, and \lean{erdos23_gap_of_wagner_hom}, these wrappers take only $|V|=5n$, the interval premise $\mlean{hgap} : 1243n^2 \le 400e \land 800e \le 3197n^2$ (using solely $800e \le 3197n^2 \implies e \le 5n^2$), and the target graph homomorphism (without requiring $K_3$-freeness or maximality) to conclude $\beta(G) \le n^2$.
+For homomorphism subcases, \lean{Leaf3Subcases.clebsch_five_cuts_cover} and \lean{wagner_five_cuts_cover} verify by kernel reduction (\texttt{decide +kernel}) that both the $16$-vertex Clebsch graph $Cl_{16}$ (XOR distances $\{1,2,4,8,15\}$ on $\mathrm{Fin}\,16$) and the $8$-vertex Wagner graph $M_8$ (shifts $\{1,7,4\}$ on $\mathrm{Fin}\,8$) admit five vertex subsets whose preimages partition the edges of any homomorphic source graph: every edge is monochromatic in \emph{exactly one} of the five cuts, so whenever $e \le 5n^2$ at least one cut leaves $\le n^2$ monochromatic edges (\lean{clebsch_cut}, \lean{wagner_a3_cut}). The lemmas \lean{petersen_embeds_clebsch} and \lean{grotzsch_embeds_clebsch} establish explicit kernel-checked \emph{adjacency-preserving graph homomorphisms} (maps $\mathrm{Fin}\,10 \to \mathrm{Fin}\,16$ and $\mathrm{Fin}\,11 \to \mathrm{Fin}\,16$ preserving edge adjacency, so homomorphisms into $P_{10}$ or $G_{11}$ compose into $Cl_{16}$ as $G \to P_{10} \to Cl_{16}$ and $G \to G_{11} \to Cl_{16}$, not vice versa; injectivity and inducedness are neither checked nor needed because adjacency preservation alone pulls back all five cuts). Exported as \lean{erdos23_gap_of_clebsch_hom}, \lean{erdos23_gap_of_petersen_hom}, \lean{erdos23_gap_of_grotzsch_hom}, and \lean{erdos23_gap_of_wagner_hom}, these wrappers take only $|V|=5n$, the interval premise $\mlean{hgap} : 1243n^2 \le 400e \land 800e \le 3197n^2$ (using solely $800e \le 3197n^2 \implies e \le 5n^2$), and the target graph homomorphism (without requiring $K_3$-freeness or maximality) to conclude $\beta(G) \le n^2$.
+
+\begin{remark}[Five-Cut Parity Words and Clebsch/Wagner Overlap]\label{rem:five-cut-clebsch}
+Any graph $H$ admitting five cuts $S_0,\dots,S_4 \subseteq V(H)$ in which every edge is monochromatic in \emph{exactly one} cut assigns each vertex $v \in V(H)$ a $5$-bit membership vector $b(v) = (\mathbf{1}[v \in S_k])_{k=0}^4 \in \mathbb{F}_2^5$ whose edge-endpoint XOR differences have Hamming weight $4$. Passing to the $4$-bit parity word $(b_j(v) \oplus b_4(v))_{j=0}^3 \in \mathbb{F}_2^4$ (equivalently $\mathbb{F}_2^5 / \langle\mathbf{1}\rangle$, the folded $5$-cube) sends every edge to an XOR distance in $\{1,2,4,8,15\}$, giving a graph homomorphism $H \to Cl_{16}$. In particular, Wagner's $M_8$ $5$-cut certificate (\lean{wagner_five_cuts_cover}) itself induces a homomorphism $M_8 \to Cl_{16}$ and does not exclude a disjoint class of graphs beyond $Cl_{16}$; \lean{erdos23_gap_of_wagner_hom} and the explicit $\neg M_8$ premise in \lean{Leaf3NonBalanced3ColSharpened} are retained as convenience wrappers alongside $Cl_{16}$.
+\end{remark}
 
 \subsection{Block-Cover Density Forcing and \texttt{r4} Template Exclusion}
 
@@ -342,7 +353,18 @@ Matching \filepath{Erdos23/erdos23-3col-balanced-master.lean} (lines 5927--5981)
   &\qquad\qquad\qquad\qquad {}+{} \bigl(m - \deg_{C_c}(p_1)-\deg_{C_c}(p_2)\bigr)^2\Bigr) \\
   &\qquad {}+{} \sum_{u,v \in C_c} \sum_{z \in \mlean{sdRem}(u,v)\cap C_c} \mlean{sdGreedyGain}(u,v,c,z) \le m^2\bigl(e - (2n^2+2)\bigr),
   \end{align*}
-  where $\mlean{sdRem}(u,v) = V \setminus (N(u)\triangle N(v))$ and \lean{sdGreedyGain} selects the maximum legal $4$-way greedy placement of $z \in \mlean{sdRem}(u,v) \cap C_c$ relative to $(P_0, P_1, \mlean{sdRem}\cap C_{c+1}, \mlean{sdRem}\cap C_{c+2})$.
+  where $\mlean{sdRem}(u,v) = V \setminus (P_0 \cup P_1)$ (with $P_0 = N(u)\setminus N(v)$, $P_1 = N(v)\setminus N(u)$), $R_1 := \mlean{sdRem}(u,v)\cap C_{c+1}$, $R_2 := \mlean{sdRem}(u,v)\cap C_{c+2}$, and
+  \begin{align*}
+  &\mlean{sdGreedyGain}(u,v,c,z) \\
+  &\quad := \max\Bigl(
+    \mathbf{1}[\deg_{P_0}(z)=0]\deg_{P_1}(z),\;
+    \mathbf{1}[\deg_{P_1}(z)=0]\deg_{P_0}(z), \\
+  &\qquad\qquad\quad
+    \mathbf{1}[\deg_{R_1}(z)=0]\deg_{R_2}(z),\;
+    \mathbf{1}[\deg_{R_2}(z)=0]\deg_{R_1}(z)
+  \Bigr)
+  \end{align*}
+  is the maximum gain over the four legal placements of $z \in \mlean{sdRem}(u,v)\cap C_c$ onto the $P_0$- or $P_1$-side of block $(P_0,P_1)$ (requiring $\deg_{P_0}(z)=0$ or $\deg_{P_1}(z)=0$) or the $R_1$- or $R_2$-side of block $(R_1,R_2)$ (requiring $\deg_{R_1}(z)=0$ or $\deg_{R_2}(z)=0$), and $0$ if none is legal.
   \item \textbf{(Threshold block + greedy $C$-reassignment \texttt{h10\_thresh})} For every $c \in \mathbb{F}_3$ and $t \in \mathbb{N}$, setting $S_0 := \{a \in C_{c+1} : d_2(a) > t\} \cup \{b \in C_{c+2} : d_1(b) \ge m-t\}$, $A' := C_{c+1}\setminus S_0$, $B' := C_{c+2}\setminus S_0$,
   \[
   2n^2 + 1 + e_G(A', B') + \sum_{z \in C_c} \mlean{reassignGain}(G, S_0, A', B', z) < e.
@@ -367,7 +389,7 @@ Three structural aspects of \lean{BalancedLeaf3OpenResidual} follow directly fro
 In \filepath{Erdos23/Interface.lean}, the theorem \lean{balanced_3col_leaf3_counterexample_in_residual} embeds any balanced $3$-colorable \lean{Leaf3} counterexample (explicitly assuming no-cut, $3n^2+2 < e$, and \eqref{eq:hdisj}) into \lean{BalancedLeaf3OpenResidual} (Definition~\ref{def:residual13}). Complementing this, \lean{leaf3_of_non_balanced_and_no_residual} splits \lean{Leaf3} across balanced $3$-colorability using the sufficient condition \lean{BalancedLeaf3NoResidual}. Together, \lean{erdos23_of_four_leaves_and_balanced_residual} and \lean{erdos23_of_four_leaves_sharpened} reduce \lean{Erdos23.Statements.general} to the five universal propositions:
 \begin{itemize}
   \item \lean{Leaf1} and \lean{Leaf2} (cut-existence propositions on maximal $K_3$-free graphs with $n \ge 2$, $\chi \ge 4$, $2.215n^2 < e \le 3n^2+2$, no no-cut hypothesis),
-  \item \lean{Leaf3NonBalanced3ColSharpened} (cut-existence proposition outside balanced $3$-colorings, assuming $\alpha < 2.95n$ and explicitly negating Clebsch $Cl_{16}$ homomorphisms, Wagner $M_8$ homomorphisms, $2$-pair block covers, and \texttt{r4} templates---whence Petersen $P_{10}$ and Gr\"otzsch $G_{11}$ homomorphisms are excluded by implication via \lean{petersen_embeds_clebsch} and \lean{grotzsch_embeds_clebsch} rather than as separate premises),
+  \item \lean{Leaf3NonBalanced3ColSharpened} (cut-existence proposition outside balanced $3$-colorings, assuming $\alpha < 2.95n$ and explicitly negating Clebsch $Cl_{16}$ homomorphisms, Wagner $M_8$ homomorphisms (retained as an explicit convenience wrapper; Remark~\ref{rem:five-cut-clebsch}), $2$-pair block covers, and \texttt{r4} templates---whence Petersen $P_{10}$ and Gr\"otzsch $G_{11}$ homomorphisms are excluded by composition $G \to P_{10} \to Cl_{16}$ and $G \to G_{11} \to Cl_{16}$ via \lean{petersen_embeds_clebsch} and \lean{grotzsch_embeds_clebsch} rather than as separate premises),
   \item \lean{BalancedLeaf3NoResidual} (the sufficient residual-exclusion proposition asserting $\text{\normalfont\textlnot}\,\mlean{BalancedLeaf3OpenResidual}\;\allowbreak G\,n\,m\,\mathrm{col}$ for all balanced $3$-colorable \lean{Leaf3} graphs without assuming no-cut), and
   \item \lean{Leaf4} (cut-existence proposition on maximal $K_3$-free graphs with $4n^2 \le e < 5n^2$, $\delta \le \frac{15}{8}n$).
 \end{itemize}
@@ -378,11 +400,11 @@ In \filepath{Erdos23/Interface.lean}, the theorem \lean{balanced_3col_leaf3_coun
 Research on Erd\H{o}s Problem \#23~\cite{erdos1975} (summarized in Table~\ref{tab:literature}) splits cleanly along two axes: \emph{quantifier scope} (all finite $N$ versus sufficiently large $N \ge N_0$) and \emph{verification boundary} (proofs formalized down to a proof-assistant kernel versus unformalized computer-assisted flag-algebra SDPs).
 \begin{itemize}
   \item \textbf{Erd\H{o}s, Faudree, Pach, and Spencer (1988)~\cite{efps1988} and Erd\H{o}s--Gy\H{o}ri--Simonovits (1992)~\cite{egs1992} (all finite $N$):} EFPS~\cite{efps1988} resolved the dense regime $e \ge N^2/5 = 5n^2$ ($\rho \ge 0.40$) for \emph{all} finite graphs via neighborhood-cut averaging and proved the global $\beta(G) \le N^2/18$ bound; Erd\H{o}s--Gy\H{o}ri--Simonovits~\cite{egs1992} analyzed dense stability and exact $C_5$-blow-up reductions above high edge counts. Our module \lean{R2} formalizes the exact finite $e \ge 5n^2$ neighborhood-cut lemma (\lean{dense}) inside Lean~4.
-  \item \textbf{Large-independent-set cuts and finite-target homomorphism covers (all finite $N$):} If any finite $N = 5n$ triangle-free graph contains an independent set $I$ with $|I| \ge \frac{3}{5}N = 3n$, Mantel's theorem on $V \setminus I$ ($|V \setminus I| \le 2n$) immediately yields $|E_G[V \setminus I]| \le n^2$ (formalized in \lean{indep_cut}). Optimizing a two-part decomposition of $V \setminus I$ via greedy assignment across $I$ lowers this finite-graph threshold to $\alpha(G) \ge 0.59N = 2.95n$ (\lean{indep_cut_295}) without density or maximality assumptions. Likewise, finite-target homomorphism five-cut covers generalize our $C_5$-homomorphism elimination (\lean{pentagon_cut}) to any finite graph admitting an adjacency-preserving map into $Cl_{16}$ or $M_8$ (and hence $P_{10}$ or $G_{11}$) whenever $e \le 5n^2$.
+  \item \textbf{Large-independent-set cuts and finite-target homomorphism covers (all finite $N$):} If any finite $N = 5n$ triangle-free graph contains an independent set $I$ with $|I| \ge \frac{3}{5}N = 3n$, Mantel's theorem on $V \setminus I$ ($|V \setminus I| \le 2n$) immediately yields $|E_G[V \setminus I]| \le n^2$ (formalized in \lean{indep_cut}). Optimizing a two-part decomposition of $V \setminus I$ via greedy assignment across $I$ lowers this finite-graph threshold to $\alpha(G) \ge 0.59N = 2.95n$ (\lean{indep_cut_295}) without density or maximality assumptions. Because $\alpha(G) \ge 0.59N$ requires neither an edge-density tail (as in~\cite{efps1988,bcl2021}) nor a large-$N$ asymptotic threshold, it provides a purely structural, density-independent finite-graph sufficient condition strictly improving on the elementary Mantel cutoff $0.60N$ across all $n \in \mathbb{N}$ (including the entire open density band). Likewise, finite-target homomorphism five-cut covers generalize our $C_5$-homomorphism elimination (\lean{pentagon_cut}) to any finite graph admitting an adjacency-preserving homomorphism into $Cl_{16}$ whenever $e \le 5n^2$; in particular, homomorphisms into $P_{10}$ or $G_{11}$ compose into $Cl_{16}$ ($G \to P_{10} \to Cl_{16}$ and $G \to G_{11} \to Cl_{16}$, not vice versa), and Wagner's $M_8$ $5$-cut certificate likewise induces a homomorphism $M_8 \to Cl_{16}$ (Remark~\ref{rem:five-cut-clebsch}). Structurally, any $5$-cut cover in which every edge is monochromatic in exactly one cut assigns each vertex a $5$-bit parity word whose edge differences have Hamming weight $4$, which modulo the all-ones vector is equivalent to a graph homomorphism into the folded $5$-cube (the Clebsch graph $Cl_{16}$), connecting our finite-target $5$-cut wrappers directly to cubical/folded-cube homomorphism and cut-cover theory.
   \item \textbf{Andr\'asfai--Erd\H{o}s--S\'os (1974)~\cite{aes1974}, H\"aggkvist (1982)~\cite{haggkvist1982}, Jin (1995)~\cite{jin1995}, and Chen--Jin--Koh (1997)~\cite{cjk1997} (all finite $N$):} These results establish finite-order minimum-degree thresholds forcing low chromatic number or homomorphisms to $C_5$ ($\delta > 2N/5$ bipartite~\cite{aes1974}; $\delta > 10N/29$ $3$-colorable~\cite{jin1995}; $\delta > 3N/8$ homomorphic to $C_5$~\cite{haggkvist1982,cjk1997}). Our \lean{H2_R1} formalizes \lean{chen_jin_koh_c5_hom} inside Lean~4, restricting \lean{Leaf3} and \lean{Leaf4} to maximal graphs with $\delta(K) \le 3N/8$.
   \item \textbf{Blakley and Roy (1965)~\cite{blakley1965} (all finite $N \ge 1$):} Their matrix walk inequality $\sum_{u \in V}\sum_{v \in N(u)} d_u d_v \ge 8e^3/N^2$ (equivalently $\sum_{\{u,v\} \in E} d_u d_v \ge 4e^3/N^2$ over unordered edges) drives \lean{blakley_roy_three} and pushes our \emph{post-maximalization} edge bound on maximal $K_3$-free counterexamples from $2n^2$ to $2.168n^2$ before weighted AM-GM reaches $2.215n^2$ (Remark~\ref{rem:max-ext}).
   \item \textbf{Razborov (2007)~\cite{razborov2007}, Grzesik (2012)~\cite{grzesik2012}, and Hatami--Hladk\'y--Kr\'al'--Norine--Razborov (2013)~\cite{hhknr2013}:} Razborov's flag-algebra calculus~\cite{razborov2007} enabled Grzesik~\cite{grzesik2012} (asymptotically) and Hatami et al.~\cite{hhknr2013} (for all finite $N$) to prove Erd\H{o}s's pentagon conjecture ($c(C_5,G) \le (N/5)^5$).
-  \item \textbf{Balogh, Clemen, and Lidick\'y (2021)~\cite{bcl2021} (asymptotic $N \ge N_0$; finite transfer via~\eqref{eq:blowup-transfer}):} Using flag algebras and stability, Balogh--Clemen--Lidick\'y~\cite{bcl2021} prove $\beta(G) \le N^2/23.5$ globally and $\beta(G) \le N^2/25$ on $\rho \le 0.2486$ ($e \le 3.1075n^2$) and $\rho \ge 0.3197$ ($e \ge 3.99625n^2$) for \emph{sufficiently large} $N \ge N_0$. Mathematically, blow-up scaling~\eqref{eq:blowup-transfer} transfers their density-tail bounds to all finite $N$, leaving $\rho \in (0.2486, 0.3197)$ as the open \emph{mathematical regime} (lying strictly inside \lean{Leaf3}'s $3n^2+2 < e < 4n^2$ for $n \ge 5$, while failing at small $n \le 4$ such as $n=3, e=28$). Because neither flag-algebra PSD certificates nor~\eqref{eq:blowup-transfer} is formalized in Lean~4, \lean{Leaf1}, \lean{Leaf2}, \lean{Leaf4}, and the exterior tails of \lean{Leaf3} remain open \emph{Lean formalization obligations}.
+  \item \textbf{Balogh, Clemen, and Lidick\'y (2021)~\cite{bcl2021} (asymptotic $N \ge N_0$; finite transfer via~\eqref{eq:blowup-transfer}):} Using flag algebras and stability, Balogh--Clemen--Lidick\'y~\cite{bcl2021} prove $\beta(G) \le N^2/23.5$ globally and $\beta(G) \le N^2/25$ on $\rho \le 0.2486$ ($e \le 3.1075n^2$) and $\rho \ge 0.3197$ ($e \ge 3.99625n^2$) for \emph{sufficiently large} $N \ge N_0$. Mathematically, blow-up scaling~\eqref{eq:blowup-transfer} transfers their density-tail bounds to all finite $N$, leaving $\rho \in (0.2486, 0.3197)$ ($e \in (3.1075n^2, 3.99625n^2)$) as the open \emph{mathematical regime}. Because $3.1075n^2 > 3n^2 + 2 \iff n \ge 5$, BCL's density tails alone cover \lean{Leaf2} ($2.5n^2 < e \le 3n^2 + 2$, $n \ge 2$) only for $n \ge 5$: at $n = 3$ ($e = 28$, satisfying $22.5 < 28 \le 29$, as well as $e = 29$) and $n = 4$ ($e = 50$, satisfying $40 < 50 \le 50$), \lean{Leaf2} arithmetically overlaps the open BCL band $\rho \in (0.2486, 0.3197)$ (above $3.1075n^2$, since $28 > 27.9675$ and $50 > 49.72$; similarly $e \in \{13,14\} > 12.43$ at $n = 2$, where no $10$-vertex $K_3$-free graph has $\chi \ge 4$). Hence BCL's density tails alone do not close all of \lean{Leaf2} at $n \in \{3, 4\}$ without a separate small-order or structural exclusion. Because neither flag-algebra PSD certificates nor~\eqref{eq:blowup-transfer} is formalized in Lean~4, \lean{Leaf1}, \lean{Leaf2}, \lean{Leaf4}, and the exterior tails of \lean{Leaf3} remain open \emph{Lean formalization obligations}.
   \item \textbf{Ferudun (2026)~\cite{ferudun2026} (unrefereed preprint; bounded finite $1 \le n \le 40$):} In an unrefereed arXiv preprint (\texttt{arXiv:2606.28041}), Ferudun claims full resolution for $1 \le n \le 40$ ($N \le 200$) by pairing a $7$-root MaxCut envelope with an order-$10$ flag-algebra PSD certificate and blow-up scaling~\eqref{eq:blowup-transfer} together with integrality of $\beta(G)$. Whereas Ferudun~\cite{ferudun2026} relies on unformalized SDP certificates for $n \le 40$, our Lean~4.33.1 development proves structural reductions valid for \emph{all} $n \in \mathbb{N}$ under \texttt{TCB-0}, isolating the remaining open Lean formalization obligations.
 \end{itemize}
 
@@ -400,20 +422,20 @@ EFPS (1988)~\cite{efps1988} & $\rho \ge 0.40$ ($e \ge 5n^2$) & All finite $N$ & 
 CJK (1997)~\cite{cjk1997} & $\delta > 3N/8$ (hom.\ to $C_5$) & All finite $N$ & Degree / structural analysis & Paper proof (formalized in \lean{H2_R1}) \\
 BCL (2021)~\cite{bcl2021} & $\rho \le 0.2486$ or $\rho \ge 0.3197$ & Large $N \ge N_0$ (finite via~\eqref{eq:blowup-transfer}) & Flag algebras + stability ($N^2/23.5$ global) & Computer-assisted SDP (unformalized) \\
 Ferudun (2026)~\cite{ferudun2026} & All $\rho$ & Finite $1 \le n \le 40$ ($N \le 200$) & 7-root envelope, order-10 FA PSD,~\eqref{eq:blowup-transfer} & Unrefereed preprint (unformalized SDP) \\
-\textbf{This work} & $e \le 2n^2$ or $e \ge 5n^2$ (all $G$); $|E(K)| \le 2.215n^2$ (max.\ $K$) + \lean{Leaf3} cuts & \textbf{All finite $n \in \mathbb{N}$} & Structural cuts, Blakley--Roy, CJK, 5-cuts, residual moments & \textbf{Lean~4.33.1 kernel (\texttt{TCB-0})} \\
+\textbf{This work} & \lean{R2} branch $e \le 2n^2$ (\lean{HalfCut.sol_r2}: $\le \lfloor e/2\rfloor$, also $e = 2n^2+1$) \& $e \ge 5n^2$ (all $G$); $|E(K)| \le 2.215n^2$ (max.\ $K$) + \lean{Leaf3} cuts & \textbf{All finite $n \in \mathbb{N}$} & Structural cuts, Blakley--Roy, CJK, 5-cuts, residual moments & \textbf{Lean~4.33.1 kernel (\texttt{TCB-0})} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \section{Formal Verification and Traceability}\label{sec:traceability}
 
-Table~\ref{tab:traceability} maps every mathematical claim in the abstract and body one-to-one to its exact declaration in \lean{Erdos23.Interface} (\filepath{Erdos23/Interface.lean}), its source module, provenance, and verbatim axiom status (cross-referenced to \hyperref[app:axioms]{the Appendix} and \filepath{AXIOM_AUDIT.txt}).
+Table~\ref{tab:traceability} maps the exported declarations in \lean{Erdos23.Interface} (\filepath{Erdos23/Interface.lean}) to their corresponding claims, source modules, provenance, and verbatim axiom status (cross-referenced to \hyperref[app:axioms]{the Appendix} and \filepath{AXIOM_AUDIT.txt}).
 
 \begingroup
 \scriptsize
 \setlength{\tabcolsep}{3pt}
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.35cm}>{\raggedright\arraybackslash}p{4.35cm}>{\raggedright\arraybackslash}p{2.25cm}>{\raggedright\arraybackslash}p{1.80cm}l@{}}
-\caption{1-to-1 Claim-to-Lean-Declaration Traceability Table. All declarations reside in \lean{Erdos23.Interface}. Upstream \filepath{Erdos23/Statements.lean} declares only the graph definition \lean{blowupC5} and \texttt{Prop} abbreviations (namely \lean{general}, \lean{orderFive}, \lean{orderTwentyFive}, \lean{orderTwentyFiveTight}, and \lean{blowupC5Tight}) rather than proved theorems; Table~\ref{tab:traceability} does not certify~\eqref{eq:blowup-transfer}. Here \texttt{Std.} denotes \texttt{[propext, Classical.choice, Quot.sound]} verbatim as listed in \hyperref[app:axioms]{the Appendix} and \filepath{AXIOM_AUDIT.txt}; \texttt{Def.} denotes a \texttt{Prop} definition/abbreviation.}\label{tab:traceability}\\
+\caption{Exported-Declaration Traceability Table for \lean{Erdos23.Interface}. All listed declarations reside in \lean{Erdos23.Interface}. Upstream \filepath{Erdos23/Statements.lean} declares only the graph definition \lean{blowupC5} and \texttt{Prop} abbreviations (namely \lean{general}, \lean{orderFive}, \lean{orderTwentyFive}, \lean{orderTwentyFiveTight}, and \lean{blowupC5Tight}) rather than proved theorems; Table~\ref{tab:traceability} does not certify~\eqref{eq:blowup-transfer}. Here \texttt{Std.} denotes \texttt{[propext, Classical.choice, Quot.sound]} verbatim as listed in \hyperref[app:axioms]{the Appendix} and \filepath{AXIOM_AUDIT.txt}; \texttt{Def.} denotes a \texttt{Prop} definition/abbreviation.}\label{tab:traceability}\\
 \toprule
 Claim in Paper & Declaration & Source Module & Provenance & Axioms \\
 \midrule
@@ -465,9 +487,9 @@ No-residual + bal.\ hyp.\ $\to$ \lean{Leaf3} & \lean{leaf3_of_balanced_3col_assu
 
 All formal guarantees depend strictly on the Lean~4.33.1 kernel (using toolchain \lean{leanprover/lean4:v4.33.1} and Mathlib \texttt{v4.33.1} pinned in \filepath{lake-manifest.json}):
 \begin{enumerate}
-  \item Removing cached objects under \texttt{.lake/build/lib/lean/Erdos23} and \filepath{OMAReductions}, and running sequential \texttt{lake build {-}{-}wfail} across all ten modules, followed by \texttt{lake build {-}{-}wfail} \lean{Erdos23.Interface} and \texttt{lake build {-}{-}wfail}, succeeds with zero errors and zero compiler warnings (\texttt{1,623} build jobs with cached Mathlib). Re-running \texttt{lake build {-}{-}wfail Erdos23.Interface} reproduces \filepath{AXIOM_AUDIT.txt} and \hyperref[app:axioms]{the Appendix} verbatim.
+  \item Removing cached project build artifacts under \filepath{.lake/build/lib/lean/Erdos23} and \filepath{.lake/build/lib/lean/OMAReductions} and running a fresh \texttt{lake build {-}{-}wfail Erdos23.Interface} rebuilds all ten project modules from scratch (\texttt{1,623} build jobs with cached Mathlib; zero errors, zero warnings). Since commit \texttt{b6e1c8103c29e51b619fca33aca7073555ebda0f} the Lean source tree has remained unchanged, and the resulting non-cached compiler transcript (showing \texttt{Built} rather than \texttt{Replayed}) is archived verbatim in \filepath{AXIOM_AUDIT.txt} and reproduced in \hyperref[app:axioms]{the Appendix}.
   \item Across all Lean sources in \filepath{Erdos23/} and \filepath{OMAReductions/}, source scans confirm zero occurrences of \texttt{sorry}, \texttt{admit}, \texttt{axiom}, or \texttt{native\_decide}.
-  \item Executing \texttt{\#print axioms} at the end of \filepath{Erdos23/Interface.lean} on both \lean{HalfCut} theorems and all 18 exported headline theorems emits strictly the three kernel axioms \texttt{[propext, Classical.choice, Quot.sound]}, recorded verbatim in \filepath{AXIOM_AUDIT.txt} and \hyperref[app:axioms]{the Appendix}.
+  \item Executing \texttt{\#print axioms} at the end of \filepath{Erdos23/Interface.lean} on both \lean{HalfCut} theorems and all 18 exported headline theorems (together with the internal module audits emitted during the fresh build) emits strictly the three kernel axioms \texttt{[propext, Classical.choice, Quot.sound]}, recorded verbatim in \filepath{AXIOM_AUDIT.txt} and reproduced in \hyperref[app:axioms]{the Appendix}.
   \item All exploratory scripts and logs---\filepath{leaf3_3col_lib.py}, \filepath{leaf3_cs_benchmarks.py}, \filepath{leaf3_cs_sdp_solver.py}, \filepath{leaf3_cs_sos_lib.py}, the C branch-and-bound solver \filepath{leaf3_disjoint_exact.c}, and three JSON benchmark files---live exclusively in \filepath{diagnostics/} with a dedicated non-certifying notice (\filepath{diagnostics/README.md}). No formal Lean module imports or depends on any artifact in \filepath{diagnostics/}.
 \end{enumerate}
 
@@ -475,22 +497,79 @@ All formal guarantees depend strictly on the Lean~4.33.1 kernel (using toolchain
 
 We carefully separate the open mathematical status of Erd\H{o}s Problem \#23 from the open formalization obligations of our Lean~4 development:
 \begin{enumerate}
-  \item \textbf{General mathematical vs.\ formalization status:} \lean{Erdos23.Statements.general} remains mathematically open in the density band $\rho \in (0.2486, 0.3197)$ ($e \in (3.1075n^2, 3.99625n^2)$) for general $n \in \mathbb{N}$ (despite asymptotic closure of the exterior tails in~\cite{bcl2021} and unrefereed finite claims for $n \le 40$ in~\cite{ferudun2026}). Within our Lean~4 reduction, all four post-maximalization leaves \lean{Leaf1} ($2.215n^2 < |E(K)| \le 2.5n^2$, $\chi \ge 4$), \lean{Leaf2} ($2.5n^2 < |E(K)| \le 3n^2+2$, $\chi \ge 4$), \lean{Leaf3} ($3n^2+2 < |E(K)| < 4n^2$, $\delta \le 15n/8$), and \lean{Leaf4} ($4n^2 \le |E(K)| < 5n^2$, $\delta \le 15n/8$) remain open formalization obligations (since flag-algebra SDP certificates and~\eqref{eq:blowup-transfer} are not formalized here), and lower bounds below $2.215n^2$ apply only to maximal supergraphs $K$ (Remark~\ref{rem:max-ext}).
-  \item \textbf{Non-balanced Leaf~3:} Even within maximal \lean{Leaf3} graphs, excluding balanced $3$-colorings leaves the universal cut-existence proposition \lean{Leaf3NonBalanced3ColSharpened} open (covering unbalanced $3$-colorable graphs and $\chi \ge 4$ graphs with $\alpha < 2.95n$, no $2$-pair block cover, no \texttt{r4} template, and no homomorphism to $Cl_{16}$, $M_8$, or, by implication, $P_{10}$ or $G_{11}$), as stated in Theorem~\ref{thm:balanced-composed}.
+  \item \textbf{General mathematical vs.\ formalization status:} \lean{Erdos23.Statements.general} remains mathematically open in the density band $\rho \in (0.2486, 0.3197)$ ($e \in (3.1075n^2, 3.99625n^2)$) for general $n \in \mathbb{N}$ (despite asymptotic closure of the exterior tails in~\cite{bcl2021} and unrefereed finite claims for $n \le 40$ in~\cite{ferudun2026}). Moreover, because $3.1075n^2 > 3n^2 + 2 \iff n \ge 5$, BCL's density tails alone cover \lean{Leaf2} ($2.5n^2 < e \le 3n^2 + 2$) only for $n \ge 5$: at $n = 3$ ($e = 28$, satisfying $22.5 < 28 \le 29$, and $e = 29$) and $n = 4$ ($e = 50$, satisfying $40 < 50 \le 50$), \lean{Leaf2} arithmetically overlaps the open BCL band $\rho \in (0.2486, 0.3197)$ (above $3.1075n^2$), so BCL's tails alone do not close all of \lean{Leaf2} at $n \in \{3, 4\}$ without a separate small-order or structural exclusion. Within our Lean~4 reduction, all four post-maximalization leaves \lean{Leaf1} ($2.215n^2 < |E(K)| \le 2.5n^2$, $\chi \ge 4$), \lean{Leaf2} ($2.5n^2 < |E(K)| \le 3n^2+2$, $\chi \ge 4$), \lean{Leaf3} ($3n^2+2 < |E(K)| < 4n^2$, $\delta \le 15n/8$), and \lean{Leaf4} ($4n^2 \le |E(K)| < 5n^2$, $\delta \le 15n/8$) remain open formalization obligations (since flag-algebra SDP certificates and~\eqref{eq:blowup-transfer} are not formalized here), and lower bounds below $2.215n^2$ apply only to maximal supergraphs $K$ (Remark~\ref{rem:max-ext}).
+  \item \textbf{Non-balanced Leaf~3:} Even within maximal \lean{Leaf3} graphs, excluding balanced $3$-colorings leaves the universal cut-existence proposition \lean{Leaf3NonBalanced3ColSharpened} open (covering unbalanced $3$-colorable graphs and $\chi \ge 4$ graphs with $\alpha < 2.95n$, no $2$-pair block cover, no \texttt{r4} template, and no homomorphism to $Cl_{16}$ (and hence none to $P_{10}$ or $G_{11}$ by composition into $Cl_{16}$, nor to $M_8$, which is retained as an explicit convenience wrapper; Remark~\ref{rem:five-cut-clebsch})), as stated in Theorem~\ref{thm:balanced-composed}.
   \item \textbf{Balanced $3$-colorable Leaf~3:} Post-maximalization balanced $3$-colorable graphs in \lean{Leaf3} also remain open mathematically and formally; \lean{BalancedLeaf3NoResidual} provides a sufficient residual-exclusion target (Remark~\ref{rem:residual-scope}). Non-certifying exploratory scripts in \filepath{diagnostics/README.md} motivated including cut families such as \lean{optHalfNS_phi}, \lean{sdGreedyGain}, \lean{threshSet}, and \lean{optSingleNbhdSet} in \lean{BalancedLeaf3OpenResidual}, but closing the remaining subcase will likely require either formalizing higher-order multi-root semidefinite certificates in Lean~4 or establishing a new global structural invariant forcing vertex-imbalance cancellation.
 \end{enumerate}
 
 \section{Appendix: Verbatim Lean 4 Kernel Axiom Audit}\label{app:axioms}
 
-For complete archival transparency, the block below reproduces verbatim (re-wrapped for column fit; unmodified compiler transcript archived in \filepath{AXIOM_AUDIT.txt}) all 20 \texttt{\#print axioms} outputs emitted by \texttt{lake build {-}{-}wfail Erdos23.Interface} (\filepath{Erdos23/Interface.lean}, lines 546--565):
+For archival transparency, the block below reproduces the fresh non-cached compiler transcript emitted by \texttt{lake build {-}{-}wfail Erdos23.Interface} after clearing \filepath{.lake/build/lib/lean/Erdos23} and \filepath{.lake/build/lib/lean/OMAReductions} (showing \texttt{Built} rather than \texttt{Replayed} across all ten project modules, with the Lean source tree unchanged since commit \texttt{b6e1c8103c29e51b619fca33aca7073555ebda0f}; re-wrapped for column fit with ASCII status markers \texttt{[OK]}/\texttt{[INFO]}, and the unmodified UTF-8 transcript archived verbatim in \filepath{AXIOM_AUDIT.txt}):
 
 {\scriptsize
 \begin{verbatim}
+[OK]   [1614/1623] Built Erdos23.Statements (14s)
+[INFO] [1615/1623] Built Erdos23.«erdos23-edge-block-cover» (27s)
+info: Erdos23/erdos23-edge-block-cover.lean:125:0:
+  'Erdos23EdgeBlockCover.density_of_r4_template'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+[OK]   [1616/1623] Built OMAReductions.R_Erdos23_erdos_23_R2 (44s)
+[INFO] [1617/1623] Built Erdos23.«erdos23-leaf3-subcase» (106s)
+info: Erdos23/erdos23-leaf3-subcase.lean:847:0:
+  'Leaf3Subcases.erdos23_gap_of_indep_ge_295'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Erdos23/erdos23-leaf3-subcase.lean:848:0:
+  'Leaf3Subcases.erdos23_gap_of_clebsch_hom'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Erdos23/erdos23-leaf3-subcase.lean:849:0:
+  'Leaf3Subcases.erdos23_gap_of_petersen_hom'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Erdos23/erdos23-leaf3-subcase.lean:850:0:
+  'Leaf3Subcases.erdos23_gap_of_grotzsch_hom'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Erdos23/erdos23-leaf3-subcase.lean:851:0:
+  'Leaf3Subcases.erdos23_gap_of_wagner_hom'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+[OK]   [1618/1623] Built OMAReductions.R_Erdos23_erdos_23_R2_H1_R1 (49s)
+[OK]   [1619/1623] Built
+  OMAReductions.R_Erdos23_erdos_23_R2_H1_R1_H1_R1 (157s)
+[OK]   [1620/1623] Built
+  OMAReductions.R_Erdos23_erdos_23_R2_H1_R1_H1_R1_H2_R1 (59s)
+[OK]   [1621/1623] Built
+  OMAReductions.R_Erdos23_erdos_23_R2_H1_R1_H1_R1_H1_R1 (93s)
+[INFO] [1622/1623] Built Erdos23.«erdos23-3col-balanced-master» (359s)
+info: Erdos23/erdos23-3col-balanced-master.lean:6271:0:
+  'Erdos23ThreeColOptHalfNS.same_color_pair_min_add_overlap_le'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Erdos23/erdos23-3col-balanced-master.lean:6272:0:
+  'Erdos23ThreeColSD.same_color_pair_min_le_of_sd_over_cap'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Erdos23/erdos23-3col-balanced-master.lean:6273:0:
+  'Erdos23ThreeColBalancedMaster.isBipartite_to_leaf3_cut'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Erdos23/erdos23-3col-balanced-master.lean:6274:0:
+  'Erdos23ThreeColBalancedMaster.ns_avg_bipartite_le'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Erdos23/erdos23-3col-balanced-master.lean:6275:0:
+  'Erdos23ThreeColBalancedMaster.same_col_nonedge_ns_pair_avg_bipartite_le'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Erdos23/erdos23-3col-balanced-master.lean:6276:0:
+  'Erdos23ThreeColBalancedMaster.balanced_3col_leaf3_counterexample_in_residual'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Erdos23/erdos23-3col-balanced-master.lean:6277:0:
+  'Erdos23ThreeColBalancedMaster.balanced_3col_leaf3_H1_reduction'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Erdos23/erdos23-3col-balanced-master.lean:6278:0:
+  'Erdos23ThreeColBalancedMaster.leaf3_H1_of_balanced_3col_and_no_residual'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+[INFO] [1623/1623] Built Erdos23.Interface (17s)
 info: Erdos23/Interface.lean:546:0: 'Erdos23.Interface.HalfCut.sol_r2'
   depends on axioms: [propext, Classical.choice, Quot.sound]
-info: Erdos23/Interface.lean:547:0: 'Erdos23.Interface.HalfCut.sol_r2_h1_r1'
+info: Erdos23/Interface.lean:547:0:
+  'Erdos23.Interface.HalfCut.sol_r2_h1_r1'
   depends on axioms: [propext, Classical.choice, Quot.sound]
-info: Erdos23/Interface.lean:548:0: 'Erdos23.Interface.erdos23_of_four_leaves'
+info: Erdos23/Interface.lean:548:0:
+  'Erdos23.Interface.erdos23_of_four_leaves'
   depends on axioms: [propext, Classical.choice, Quot.sound]
 info: Erdos23/Interface.lean:549:0:
   'Erdos23.Interface.leaf3_of_non_balanced_and_no_residual'
@@ -501,25 +580,35 @@ info: Erdos23/Interface.lean:550:0:
 info: Erdos23/Interface.lean:551:0:
   'Erdos23.Interface.erdos23_of_four_leaves_sharpened'
   depends on axioms: [propext, Classical.choice, Quot.sound]
-info: Erdos23/Interface.lean:552:0: 'Erdos23.Interface.indep_cut_295'
+info: Erdos23/Interface.lean:552:0:
+  'Erdos23.Interface.indep_cut_295'
   depends on axioms: [propext, Classical.choice, Quot.sound]
-info: Erdos23/Interface.lean:553:0: 'Erdos23.Interface.erdos23_gap_of_indep_ge_295'
+info: Erdos23/Interface.lean:553:0:
+  'Erdos23.Interface.erdos23_gap_of_indep_ge_295'
   depends on axioms: [propext, Classical.choice, Quot.sound]
-info: Erdos23/Interface.lean:554:0: 'Erdos23.Interface.erdos23_gap_of_clebsch_hom'
+info: Erdos23/Interface.lean:554:0:
+  'Erdos23.Interface.erdos23_gap_of_clebsch_hom'
   depends on axioms: [propext, Classical.choice, Quot.sound]
-info: Erdos23/Interface.lean:555:0: 'Erdos23.Interface.erdos23_gap_of_petersen_hom'
+info: Erdos23/Interface.lean:555:0:
+  'Erdos23.Interface.erdos23_gap_of_petersen_hom'
   depends on axioms: [propext, Classical.choice, Quot.sound]
-info: Erdos23/Interface.lean:556:0: 'Erdos23.Interface.erdos23_gap_of_grotzsch_hom'
+info: Erdos23/Interface.lean:556:0:
+  'Erdos23.Interface.erdos23_gap_of_grotzsch_hom'
   depends on axioms: [propext, Classical.choice, Quot.sound]
-info: Erdos23/Interface.lean:557:0: 'Erdos23.Interface.erdos23_gap_of_wagner_hom'
+info: Erdos23/Interface.lean:557:0:
+  'Erdos23.Interface.erdos23_gap_of_wagner_hom'
   depends on axioms: [propext, Classical.choice, Quot.sound]
-info: Erdos23/Interface.lean:558:0: 'Erdos23.Interface.density_of_block_cover'
+info: Erdos23/Interface.lean:558:0:
+  'Erdos23.Interface.density_of_block_cover'
   depends on axioms: [propext, Classical.choice, Quot.sound]
-info: Erdos23/Interface.lean:559:0: 'Erdos23.Interface.density_of_r4_template'
+info: Erdos23/Interface.lean:559:0:
+  'Erdos23.Interface.density_of_r4_template'
   depends on axioms: [propext, Classical.choice, Quot.sound]
-info: Erdos23/Interface.lean:560:0: 'Erdos23.Interface.leaf3_no_block_cover'
+info: Erdos23/Interface.lean:560:0:
+  'Erdos23.Interface.leaf3_no_block_cover'
   depends on axioms: [propext, Classical.choice, Quot.sound]
-info: Erdos23/Interface.lean:561:0: 'Erdos23.Interface.leaf3_no_r4_template'
+info: Erdos23/Interface.lean:561:0:
+  'Erdos23.Interface.leaf3_no_r4_template'
   depends on axioms: [propext, Classical.choice, Quot.sound]
 info: Erdos23/Interface.lean:562:0:
   'Erdos23.Interface.balanced_3col_leaf3_counterexample_in_residual'
